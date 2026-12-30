@@ -32,6 +32,8 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 18765
 
 SERVICE_NAME = "formnote"
+CONTROL_HEADER_NAME = "X-FormNote-Control"
+CONTROL_SHUTDOWN_VALUE = "shutdown"
 MAX_SESSIONS = 64
 MAX_SESSION_FILES = 64
 MAX_REQUEST_BODY_BYTES = 1 * 1024 * 1024  # 1 MiB
@@ -479,6 +481,10 @@ class NoCacheStaticRequestHandler(SimpleHTTPRequestHandler):
             self._send_api_error(405, "method_not_allowed", "Use POST /api/sessions.", head_only=head_only)
             return
 
+        if segments == ["api", "shutdown"]:
+            self._send_api_error(405, "method_not_allowed", "Use POST /api/shutdown.", head_only=head_only)
+            return
+
         if len(segments) == 3 and segments[0] == "api" and segments[1] == "sessions":
             sid = segments[2]
             try:
@@ -614,6 +620,33 @@ class NoCacheStaticRequestHandler(SimpleHTTPRequestHandler):
             return
 
         segments = [seg for seg in raw_path.split("/") if seg]
+        if segments == ["api", "shutdown"]:
+            if self.headers.get("Origin") is not None:
+                self._send_api_error(
+                    403,
+                    "forbidden_origin",
+                    "Browser cross-origin shutdown requests are not allowed.",
+                )
+                return
+            if (self.headers.get(CONTROL_HEADER_NAME) or "").strip() != CONTROL_SHUTDOWN_VALUE:
+                self._send_api_error(
+                    403,
+                    "forbidden_control",
+                    f"Missing or invalid {CONTROL_HEADER_NAME} header.",
+                )
+                return
+            self._send_json(
+                200,
+                {
+                    "status": "stopping",
+                    "service": SERVICE_NAME,
+                    "version": self._version,
+                    "pid": os.getpid(),
+                },
+            )
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return
+
         if segments != ["api", "sessions"]:
             if segments == ["api", "health"]:
                 self._send_api_error(405, "method_not_allowed", "Use GET /api/health.")

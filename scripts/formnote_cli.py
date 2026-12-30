@@ -12,6 +12,7 @@ import ipaddress
 import json
 import os
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -29,6 +30,8 @@ VERSION_FILE = REPO_ROOT / "VERSION"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 18765
 SERVICE_NAME = "formnote"
+CONTROL_HEADER_NAME = "X-FormNote-Control"
+CONTROL_SHUTDOWN_VALUE = "shutdown"
 
 MAX_STL_BYTES = 128 * 1024 * 1024  # 128 MiB
 MAX_JSON_BYTES = 8 * 1024 * 1024  # 8 MiB
@@ -40,12 +43,14 @@ ALLOWED_EXTENSIONS = ALLOWED_EXT_LIMITS
 
 HEALTH_TIMEOUT_SECONDS = 1.5
 STARTUP_TIMEOUT_SECONDS = 5.0
+SHUTDOWN_TIMEOUT_SECONDS = 5.0
 STARTUP_POLL_INTERVAL = 0.05
 
 
-def read_version() -> str:
+def read_version(repo_root: Optional[Path] = None) -> str:
+    version_path = VERSION_FILE if repo_root is None else Path(repo_root) / "VERSION"
     try:
-        text = VERSION_FILE.read_text(encoding="utf-8").strip()
+        text = version_path.read_text(encoding="utf-8").strip()
         if text:
             return text
     except OSError:
@@ -156,12 +161,102 @@ def probe_health(
     return data, None
 
 
-def start_daemon_server(host: str, port: int) -> subprocess.Popen[bytes]:
+def request_server_shutdown(
+    host: str,
+    port: int,
+    timeout: float = 2.0,
+) -> Tuple[bool, Optional[int], Optional[str]]:
+    """Request graceful loopback shutdown via POST /api/shutdown."""
+    url = f"{base_url(host, port)}/api/shutdown"
+    req = urllib.request.Request(
+        url,
+        data=b"",
+        method="POST",
+        headers={
+            "Content-Length": "0",
+            CONTROL_HEADER_NAME: CONTROL_SHUTDOWN_VALUE,
+        },
+    )
+    opener = _no_proxy_opener()
+    try:
+        with opener.open(req, timeout=timeout) as resp:
+            resp.read()
+            return (resp.status == 200), resp.status, None
+    except urllib.error.HTTPError as exc:
+        code = exc.code
+        reason = exc.reason
+        try:
+            exc.close()
+        except Exception:  # noqa: BLE001
+            pass
+        return False, code, f"HTTP {code}: {reason}"
+    except (urllib.error.URLError, OSError, TimeoutError) as exc:
+        return False, None, str(exc)
+
+
+def stop_server(
+    host: str,
+    port: int,
+    *,
+    timeout: float = SHUTDOWN_TIMEOUT_SECONDS,
+    poll_interval: float = STARTUP_POLL_INTERVAL,
+) -> Tuple[bool, Optional[Dict[str, Any]]]:
+    """Stop a running FormNote server on host:port. Returns (was_running, prior_health)."""
+    health, _ = probe_health(host, port, timeout=0.8)
+    if health is None:
+        return False, None
+
+    ok, status_code, err = request_server_shutdown(host, port, timeout=2.0)
+    if not ok:
+        pid = health.get("pid")
+        # Fallback for pre-v1.3.0 FormNote daemons that do not expose /api/shutdown.
+        if (
+            status_code in (404, 405)
+            and isinstance(pid, int)
+            and pid > 0
+            and pid != os.getpid()
+        ):
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except ProcessLookupError:
+                return True, health
+            except OSError as kill_exc:
+                raise RuntimeError(
+                    f"Failed to stop legacy FormNote server (pid={pid}): {kill_exc}"
+                ) from kill_exc
+        else:
+            # Server may have already closed right as we requested shutdown; verify below.
+            still_up, _ = probe_health(host, port, timeout=0.4)
+            if still_up is not None:
+                raise RuntimeError(
+                    f"Failed to stop FormNote server on {host}:{port} ({err})."
+                )
+            return True, health
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        still_up, _ = probe_health(host, port, timeout=0.3)
+        if still_up is None:
+            return True, health
+        time.sleep(poll_interval)
+
+    raise RuntimeError(
+        f"Timed out waiting for FormNote server on {host}:{port} to stop."
+    )
+
+
+def start_daemon_server(
+    host: str,
+    port: int,
+    *,
+    server_script: Optional[Path] = None,
+) -> subprocess.Popen[bytes]:
     """Start server.py detached in the background."""
+    script_path = SERVER_SCRIPT if server_script is None else Path(server_script)
     cmd = [
         sys.executable,
         "-I",
-        str(SERVER_SCRIPT),
+        str(script_path),
         "--host",
         host,
         "--port",
@@ -184,13 +279,25 @@ def ensure_server_running(
     *,
     startup_timeout: float = STARTUP_TIMEOUT_SECONDS,
     poll_interval: float = STARTUP_POLL_INTERVAL,
+    expected_version: Optional[str] = None,
+    server_script: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    """Reuse an already-running FormNote server or start one silently in the background."""
+    """Reuse an already-running FormNote server, auto-restarting on version mismatch."""
+    local_version = read_version() if expected_version is None else expected_version
     health, _ = probe_health(host, port, timeout=0.8)
     if health is not None:
-        return health
+        running_version = str(health.get("version") or "")
+        if not local_version or running_version == local_version:
+            return health
+        print(
+            f"FormNote server version mismatch (running {running_version or 'unknown'}, "
+            f"local {local_version}); restarting...",
+            file=sys.stderr,
+            flush=True,
+        )
+        stop_server(host, port, timeout=SHUTDOWN_TIMEOUT_SECONDS, poll_interval=poll_interval)
 
-    proc = start_daemon_server(host, port)
+    proc = start_daemon_server(host, port, server_script=server_script)
 
     deadline = time.monotonic() + startup_timeout
     last_err = "timed out waiting for server health check"
@@ -574,6 +681,309 @@ def cmd_status(argv: Sequence[str], env: Optional[Mapping[str, str]] = None) -> 
     return 1
 
 
+def cmd_stop(argv: Sequence[str], env: Optional[Mapping[str, str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="formnote stop",
+        description="Stop the running FormNote single-instance local session gateway.",
+    )
+    parser.add_argument(
+        "--host",
+        default=DEFAULT_HOST,
+        help=f"Server host (default: {DEFAULT_HOST}).",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help=f"Server port (overrides PORT env; default: {DEFAULT_PORT}).",
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        port = resolve_port(cli_port=args.port, env=env)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    if not is_loopback_host(args.host):
+        print(
+            f"Error: --host must be a loopback address (got {args.host!r}).",
+            file=sys.stderr,
+        )
+        return 2
+
+    try:
+        was_running, prior = stop_server(args.host, port)
+    except RuntimeError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    if not was_running:
+        print(f"FormNote is not running on {args.host}:{port}.", flush=True)
+        return 0
+
+    pid = prior.get("pid") if isinstance(prior, dict) else None
+    version = prior.get("version") if isinstance(prior, dict) else None
+    print(
+        f"Stopped FormNote server on {args.host}:{port} "
+        f"(version={version}, pid={pid}).",
+        flush=True,
+    )
+    return 0
+
+
+def cmd_restart(argv: Sequence[str], env: Optional[Mapping[str, str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="formnote restart",
+        description="Restart the FormNote single-instance local session gateway.",
+    )
+    parser.add_argument(
+        "--host",
+        default=DEFAULT_HOST,
+        help=f"Server host (default: {DEFAULT_HOST}).",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help=f"Server port (overrides PORT env; default: {DEFAULT_PORT}).",
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        port = resolve_port(cli_port=args.port, env=env)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    if not is_loopback_host(args.host):
+        print(
+            f"Error: --host must be a loopback address (got {args.host!r}).",
+            file=sys.stderr,
+        )
+        return 2
+
+    try:
+        stop_server(args.host, port)
+        health = ensure_server_running(args.host, port)
+    except RuntimeError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    print(
+        f"FormNote running at {base_url(str(health.get('host', args.host)), int(health.get('port', port)))}/ "
+        f"(version={health.get('version')}, pid={health.get('pid')})",
+        flush=True,
+    )
+    return 0
+
+
+def _run_git(repo_root: Path, *git_args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", "-C", str(repo_root), *git_args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def cmd_update(
+    argv: Sequence[str],
+    env: Optional[Mapping[str, str]] = None,
+    *,
+    repo_root: Optional[Path] = None,
+) -> int:
+    parser = argparse.ArgumentParser(
+        prog="formnote update",
+        description=(
+            "Explicitly check for or apply fast-forward Git updates for this "
+            "FormNote installation, restarting the running local gateway if needed."
+        ),
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Check whether upstream updates are available without modifying the working tree.",
+    )
+    parser.add_argument(
+        "--host",
+        default=DEFAULT_HOST,
+        help=f"Loopback server host for automatic restart (default: {DEFAULT_HOST}).",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help=f"Server port for automatic restart (overrides PORT env; default: {DEFAULT_PORT}).",
+    )
+    parser.add_argument(
+        "--no-restart",
+        action="store_true",
+        help="Do not automatically restart a running FormNote server after updating.",
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        port = resolve_port(cli_port=args.port, env=env)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    if not is_loopback_host(args.host):
+        print(
+            f"Error: --host must be a loopback address (got {args.host!r}).",
+            file=sys.stderr,
+        )
+        return 2
+
+    target_root = REPO_ROOT if repo_root is None else Path(repo_root).resolve()
+
+    if shutil.which("git") is None:
+        print("Error: git executable not found in PATH.", file=sys.stderr)
+        return 1
+
+    inside = _run_git(target_root, "rev-parse", "--is-inside-work-tree")
+    if inside.returncode != 0 or inside.stdout.strip().lower() != "true":
+        print(
+            f"Error: FormNote installation is not a Git repository ({target_root}).",
+            file=sys.stderr,
+        )
+        return 2
+
+    dirty_proc = _run_git(target_root, "status", "--porcelain")
+    if dirty_proc.returncode != 0:
+        print(f"Error: failed to inspect Git status: {dirty_proc.stderr.strip()}", file=sys.stderr)
+        return 1
+    is_dirty = bool(dirty_proc.stdout.strip())
+    if is_dirty and not args.check:
+        print(
+            "Error: local uncommitted changes detected in the FormNote repository; "
+            "commit or stash them before running 'formnote update'.",
+            file=sys.stderr,
+        )
+        return 2
+
+    upstream_proc = _run_git(
+        target_root,
+        "rev-parse",
+        "--abbrev-ref",
+        "--symbolic-full-name",
+        "@{u}",
+    )
+    if upstream_proc.returncode != 0 or not upstream_proc.stdout.strip():
+        print(
+            "Error: current branch has no configured upstream tracking branch.",
+            file=sys.stderr,
+        )
+        return 1
+    upstream = upstream_proc.stdout.strip()
+
+    fetch_proc = _run_git(target_root, "fetch", "--quiet")
+    if fetch_proc.returncode != 0:
+        detail = fetch_proc.stderr.strip() or f"exit code {fetch_proc.returncode}"
+        print(f"Error: git fetch failed ({detail}).", file=sys.stderr)
+        return 1
+
+    counts_proc = _run_git(
+        target_root,
+        "rev-list",
+        "--left-right",
+        "--count",
+        f"HEAD...{upstream}",
+    )
+    if counts_proc.returncode != 0:
+        print(
+            f"Error: failed to compare HEAD with {upstream}: {counts_proc.stderr.strip()}",
+            file=sys.stderr,
+        )
+        return 1
+
+    parts = counts_proc.stdout.strip().split()
+    if len(parts) != 2:
+        print(f"Error: unexpected git rev-list output: {counts_proc.stdout!r}", file=sys.stderr)
+        return 1
+    ahead, behind = int(parts[0]), int(parts[1])
+
+    old_version = read_version(target_root)
+    old_head = _run_git(target_root, "rev-parse", "--short", "HEAD").stdout.strip()
+
+    if args.check:
+        dirty_note = " (working tree has local modifications)" if is_dirty else ""
+        if behind == 0 and ahead == 0:
+            print(
+                f"FormNote {old_version} ({old_head}) is up to date with {upstream}.{dirty_note}",
+                flush=True,
+            )
+        elif behind > 0 and ahead == 0:
+            print(
+                f"Update available: {behind} commit(s) behind {upstream} "
+                f"(current: {old_version} {old_head}).{dirty_note}",
+                flush=True,
+            )
+        elif ahead > 0 and behind == 0:
+            print(
+                f"FormNote {old_version} ({old_head}) is {ahead} commit(s) ahead of {upstream}.{dirty_note}",
+                flush=True,
+            )
+        else:
+            print(
+                f"FormNote {old_version} ({old_head}) has diverged from {upstream} "
+                f"({ahead} ahead, {behind} behind).{dirty_note}",
+                flush=True,
+            )
+        return 0
+
+    if ahead > 0 and behind > 0:
+        print(
+            f"Error: local branch has diverged from {upstream} "
+            f"({ahead} ahead, {behind} behind); refusing non-fast-forward update.",
+            file=sys.stderr,
+        )
+        return 2
+
+    updated = False
+    new_version = old_version
+    new_head = old_head
+    if behind > 0:
+        pull_proc = _run_git(target_root, "pull", "--ff-only")
+        if pull_proc.returncode != 0:
+            detail = pull_proc.stderr.strip() or pull_proc.stdout.strip()
+            print(f"Error: git pull --ff-only failed ({detail}).", file=sys.stderr)
+            return 1
+        updated = True
+        new_version = read_version(target_root)
+        new_head = _run_git(target_root, "rev-parse", "--short", "HEAD").stdout.strip()
+        print(
+            f"Updated FormNote: {old_version} ({old_head}) -> {new_version} ({new_head}).",
+            flush=True,
+        )
+    else:
+        print(f"FormNote {old_version} ({old_head}) is already up to date.", flush=True)
+
+    if not args.no_restart:
+        health, _ = probe_health(args.host, port, timeout=0.8)
+        if health is not None and (updated or str(health.get("version") or "") != new_version):
+            try:
+                stop_server(args.host, port)
+                restarted = ensure_server_running(
+                    args.host,
+                    port,
+                    expected_version=new_version,
+                    server_script=target_root / "server.py",
+                )
+            except RuntimeError as exc:
+                print(f"Warning: updated files, but failed to restart server: {exc}", file=sys.stderr)
+                return 1
+            print(
+                f"Restarted FormNote server at "
+                f"{base_url(str(restarted.get('host', args.host)), int(restarted.get('port', port)))}/ "
+                f"(version={restarted.get('version')}, pid={restarted.get('pid')}).",
+                flush=True,
+            )
+
+    return 0
+
+
 def _print_root_help() -> None:
     print(
         f"FormNote CLI ({read_version()})\n"
@@ -583,6 +993,9 @@ def _print_root_help() -> None:
         "  formnote plan [args...]\n"
         "  formnote serve [--host 127.0.0.1] [--port 18765] [--quiet]\n"
         "  formnote status [--host 127.0.0.1] [--port 18765] [--json]\n"
+        "  formnote stop [--host 127.0.0.1] [--port 18765]\n"
+        "  formnote restart [--host 127.0.0.1] [--port 18765]\n"
+        "  formnote update [--check] [--host 127.0.0.1] [--port 18765] [--no-restart]\n"
         "  formnote --version | --help\n",
         end="",
         flush=True,
@@ -612,6 +1025,12 @@ def main(
         return cmd_serve(rest)
     if subcmd == "status":
         return cmd_status(rest, env=env)
+    if subcmd == "stop":
+        return cmd_stop(rest, env=env)
+    if subcmd == "restart":
+        return cmd_restart(rest, env=env)
+    if subcmd == "update":
+        return cmd_update(rest, env=env)
 
     print(f"Error: unknown subcommand {subcmd!r}. Run 'formnote --help' for usage.", file=sys.stderr)
     return 2

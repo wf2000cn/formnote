@@ -17,7 +17,7 @@ FormNote 是一套**纯离线、零新增外部依赖**的 3D 模型审阅与轻
 | 技能包双端镜像 | `skill/formnote/assets/viewer/` | 由 `build_viewer.py` 从根真源同步生成，与根真源保持 SHA-256 及 `cmp -s` 字节级一致 |
 | Agent Skill 规范 | `skill/formnote/SKILL.md` | 离线 Agent 技能工作流指引（含 `formnote view` / `formnote plan` 全局调用规范与安全边界） |
 | 修订计划 CLI | `skill/formnote/scripts/plan.py` | 纯 Python 标准库（兼容 `python3 -I` 隔离模式）修订计划生成与基线核验工具 |
-| 本地会话网关与全局 CLI | `server.py`、`bin/formnote`、`scripts/formnote_cli.py` | 纯标准库单实例环回会话服务（默认 `127.0.0.1:18765`）与全局 `formnote` CLI（`view` / `plan` / `serve` / `status`） |
+| 本地会话网关与全局 CLI | `server.py`、`bin/formnote`、`scripts/formnote_cli.py` | 纯标准库单实例环回会话服务（默认 `127.0.0.1:18765`）与全局 `formnote` CLI（`view` / `plan` / `serve` / `status` / `stop` / `restart` / `update`） |
 | 一键软链部署脚本 | `install.sh` | 幂等软链部署 `bin/formnote` 与 `skill/formnote`，支持 `--check`、`--uninstall` 与环境变量重定向 |
 | 双端总装同步脚本 | `build_viewer.py`、`scripts/sync_assets.py` | 真源同步、`--bump patch\|minor\|major` 版本升级联动、`--check` 一致性校验、默认 Demo 与离线引用自检脚本 |
 | 领域词典与窄契约 | `GLOSSARY.md` | M3/M4 封版七大跨模块窄契约与领域统一术语表 |
@@ -158,9 +158,15 @@ formnote view part_a.stl --no-open
 # 2. 解析用户导出的 cad-review/2 审阅 JSON（无损透传至 python3 -I skill/formnote/scripts/plan.py）
 formnote plan --baseline candidate-baseline.json -- review.json
 
-# 3. 查看或前台运行本地单实例会话网关
+# 3. 查看、重启或停止本地单实例会话网关（版本变更时 view 会自动重启旧版后台网关）
 formnote status --json
+formnote restart
+formnote stop
 formnote serve --host 127.0.0.1 --port 18765
+
+# 4. 显式检查或一键升级本地 Git 软链安装（日常 view/plan 仍 100% 离线，绝不静默联网）
+formnote update --check
+formnote update
 ```
 
 **AI Agent 标准协同流程**（详见 `skill/formnote/SKILL.md`）：
