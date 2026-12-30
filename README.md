@@ -1,6 +1,8 @@
 # 构语 FormNote — 离线 3D 审阅与轻量化布尔编辑工作台
 
-**FormNote（构语）**是一套**纯离线、零新增外部依赖**的 3D 模型审阅与轻量化单件布尔编辑工作台，同时配套零第三方依赖的 Python 修订计划 CLI（`plan.py`）、本地单实例会话网关（`formnote view`）与 AI Agent Skill（`skill/formnote/`）。
+**简体中文** | [English](README_EN.md)
+
+**FormNote（构语）**是一套**纯离线、零新增外部依赖**的 3D 模型审阅与轻量化单件布尔编辑工作台，同时配套零第三方依赖的 Python 修订计划 CLI（`plan.py`）、本地单实例会话网关（`formnote view`）与 AI Agent Skill（`skill/formnote/`）。如需免安装体验，可直接点击仓库右侧 **About / Website** 中的在线预览页（全部运算均在本地浏览器完成，不上传任何模型文件）。
 
 > **它解决什么问题？**
 > 在机械结构、工业设计与 AI 辅助建模协作中，审阅者往往需要在不安装重型 CAD 软件、不上传敏感模型到云端的前提下，直接查看 STL / OBJ / 3MF 装配体、在 3D 表面精准标注修改意见、指定移动方向与目标尺寸，甚至做轻量布尔打孔/切槽验证；FormNote 将这些批注沉淀为结构化 JSON（`cad-review/2`），再经 `formnote plan` 转化为面向 CAD 工程师或 AI Agent 的可执行修订提案（`formnote-plan/1`），**全链路不修改原始 CAD 源文件**。
@@ -24,6 +26,10 @@ flowchart LR
 ---
 
 ## 0. 界面截图与功能演示
+
+### 完整交互演示（装配审阅 → XYZ 手柄与圆柱布尔切除 → 双语切换）
+
+![FormNote 交互演示动图](docs/screenshots/demo-walkthrough.gif)
 
 ### 0.1 装配审阅、表面批注、方向箭头与目标测距
 
