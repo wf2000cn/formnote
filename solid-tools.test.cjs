@@ -1,0 +1,15 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+global.window={};require('./vendor/solid-tools.js');const {apply,stl}=window.FormNoteSolid;
+const pts=[[0,0,0],[4,0,0],[4,4,0],[0,4,0],[0,0,4],[4,0,4],[4,4,4],[0,4,4]].map(p=>p.map((x,i)=>x+[120,-40,20][i]));
+const cube=new Float32Array([[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]].flatMap(([a,b,c,d])=>[a,b,c,a,c,d].flatMap(i=>pts[i])));
+const opts={shape:'box',op:'cut',center:[124,-38,22],size:[2,2,2]};
+function volume(p){let v=0;for(let i=0;i<p.length;i+=9){const [a,b,c,d,e,f,g,h,j]=Array.from(p.subarray(i,i+9),(x,k)=>x-pts[0][k%3]);v+=(a*(e*j-f*h)+b*(f*g-d*j)+c*(d*h-e*g))/6;}return v;}
+const near=(a,b,t=0.0001)=>assert.ok(Math.abs(a-b)<t,`${a} != ${b}`);
+test('offset box cut, intersecting union, second boolean and input immutability',async()=>{const copy=cube.slice(),cut=await apply(cube,opts);near(volume(cut),60);near(volume(await apply(cube,{...opts,op:'add'})),68);near(volume(await apply(cut,{...opts,op:'add'})),68);assert.deepEqual(copy,cube);});
+test('offset elliptical through-hole and cylinder union',async()=>{const options={...opts,shape:'cylinder',center:[122,-38,22],size:[2,1,8]},area=24*.5*Math.sin(Math.PI/24);near(volume(await apply(cube,options)),64-4*area);near(volume(await apply(cube,{...options,op:'add'})),64+4*area);});
+test('disjoint tool and empty difference',async()=>{const o={...opts,center:[150,-38,22]};near(volume(await apply(cube,o)),64);near(volume(await apply(cube,{...o,op:'add'})),72);await assert.rejects(apply(cube,{...opts,center:[122,-38,22],size:[8,8,8]}),/empty/);});
+test('coplanar union, tangent cut, coincident tools, and enclosed cavity',async()=>{const adjacent={...opts,center:[126,-38,22],size:[4,4,4]};near(volume(await apply(cube,{...adjacent,op:'add'})),128);near(volume(await apply(cube,adjacent)),64);const same={...adjacent,center:[122,-38,22]};near(volume(await apply(cube,{...same,op:'add'})),64);await assert.rejects(apply(cube,same),/empty/);near(volume(await apply(cube,{...same,size:[2,2,2]})),56);});
+test('invalid mesh and tool rejection',async()=>{for(const bad of [[],new Float32Array(),cube.slice(1),cube.slice(9),cube.map(()=>0),cube.map(()=>NaN),cube.map(()=>Infinity),new Float32Array(9*32001),new Float32Array([...cube,...cube])]){assert.throws(()=>stl(bad));await assert.rejects(apply(bad,opts));}for(const patch of [{op:'merge'},{shape:'sphere'},{size:[1,0,1]},{size:[1,NaN,3]},{center:[0,2]}])await assert.rejects(apply(cube,{...opts,...patch}));});
+test('STL encodes little-endian count, normals, vertices, attributes',async()=>{const blob=stl(cube),dv=new DataView(await blob.arrayBuffer());assert.equal(blob.type,'model/stl');assert.equal(blob.size,84+12*50);assert.equal(dv.getUint32(80,true),12);assert.equal(dv.getFloat32(92,true),-1);for(let i=0;i<12;i++){for(let j=0;j<9;j++)assert.equal(dv.getFloat32(96+i*50+j*4,true),cube[i*9+j]);assert.equal(dv.getUint16(132+i*50,true),0);}});
+require('./tests/solid-tools-extreme.test.cjs');

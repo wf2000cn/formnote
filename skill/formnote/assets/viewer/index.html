@@ -1,0 +1,1147 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FormNote · 装配审阅台 Plus</title><style>
+:root{color-scheme:dark;font:14px/1.5 system-ui,sans-serif;color:#edf3f4;background:#101719}*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column}header,aside,footer{background:#151e21}header,footer,.row{display:flex;align-items:center;gap:8px}header{padding:14px 20px;border-bottom:1px solid #364449;flex-wrap:wrap}header b{font-size:18px;letter-spacing:.08em}small,.meta,footer{color:#a5b6ba}.tag{font:11px monospace;padding:4px 8px;color:#8ee5c4;border:1px solid #396553;border-radius:20px}.spacer{flex:1}button,textarea{font:inherit;color:inherit;background:#212e32;border:1px solid #3a4b50;border-radius:6px}button{padding:5px 9px;cursor:pointer}button:hover,button:focus-visible{border-color:#85dab9}button:disabled{opacity:.42;cursor:default}.primary{background:#a1ebce;color:#11261d;font-weight:650}main{display:grid;grid-template-columns:minmax(0,1fr) 310px;min-height:0;flex:1}#stage{position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse at center,#243238,#11191c)}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}.overlay{position:absolute;pointer-events:none;inset:0}.pin{position:absolute;transform:translate(-50%,-50%);padding:0;pointer-events:auto;min-width:24px;height:24px;border-radius:18px;background:#263936;border:2px solid #b6f3d9;font:bold 12px monospace}.pin.sel{background:#b6f3d9;color:#123329}.hud{position:absolute;pointer-events:none;top:16px;left:16px;color:#c4d4d6;font:12px monospace;max-width:80%;overflow-wrap:anywhere}.tools{position:absolute;bottom:14px;left:14px}aside{border-left:1px solid #364449;padding:18px;overflow:auto}h2{font-size:14px;margin:0 0 10px}.section{margin-bottom:20px}.part,.note{padding:8px 0;border-bottom:1px solid #2c3b40}.part span{flex:1;overflow-wrap:anywhere}.part i{width:9px;height:9px;border-radius:50%}.part button{font-size:12px}.note{display:block;width:100%;text-align:left;background:none;border-width:0 0 1px;border-radius:0;overflow-wrap:anywhere}.active{color:#a1ebce}textarea{width:100%;resize:vertical;min-height:70px;padding:8px}.meta{font:12px/1.5 monospace;overflow-wrap:anywhere}footer{padding:6px 16px;border-top:1px solid #364449;font-size:12px;justify-content:space-between}#status{color:#b3ead3}#status.error{color:#ff9a79;font-weight:600}
+:is(button,select,input,textarea,summary,#toolPanel):focus-visible{outline:2px solid #a1ebce;outline-offset:2px}
+#axes [data-axis]{cursor:grab}#axes [data-axis]:hover .ink{stroke:white;opacity:1}#axes [data-axis]:hover circle:first-child{stroke:white}#pins.pass .pin{pointer-events:none}select,input[type=number]{font:inherit;color:inherit;background:#202e33;border:1px solid #43565d;border-radius:5px;padding:4px;max-width:100%}select{width:100%}.vec{display:flex;gap:5px}.vec label{flex:1;min-width:0;font:11px monospace;color:#a5b6ba}.vec input{width:100%}.work{padding-bottom:12px;border-bottom:1px solid #364449}.work p{margin:6px 0}.work button{margin-top:5px}.work select{margin:4px 0}.work h2{margin-top:7px}#dims,#measureList{white-space:pre-line}.tools{background:#182225dd;padding:5px;border-radius:8px}#gl,#cv{position:absolute;inset:0}#gl{pointer-events:none}#gl[hidden]{display:none}button[aria-pressed=true]{background:#a1ebce;color:#11261d}#effects input[type=range]{width:68px;vertical-align:middle}body.editing aside>section:not(#solidPanel),body.editing header :is(#undo,#redo,#open,#load,#save){display:none}#solidFields{margin:10px 0;padding:10px;border:1px solid #43565d;min-width:0}#solidFields legend{color:#a1ebce}
+.tools{top:50%;bottom:auto;left:8px;transform:translateY(-50%);flex-direction:column;max-height:100%;overflow:auto}.tools button{min-width:38px;min-height:36px}#railToggle{display:none}#language{border-color:#8ee5c4;color:#b6f3d9;font-weight:700}main{position:relative}aside{min-width:0}
+#drawerBackdrop{display:none}
+@media(max-width:720px){main{grid-template: minmax(0,1fr) / minmax(0,1fr) auto}#railToggle{position:relative;z-index:4;display:block;align-self:start;margin:6px 3px;padding:8px 5px}main.drawer #drawerBackdrop{display:block;position:absolute;inset:0;z-index:2;background:rgba(16,23,25,.58);cursor:pointer}aside{position:absolute;z-index:3;right:48px;inset-block:0;width:min(310px,calc(100% - 56px));border:1px solid #364449;padding:12px;box-shadow:-4px 0 16px #0006}main:not(.drawer) aside{display:none}.tools button{padding:3px 6px}header{padding:8px;gap:4px}header button{padding:4px 6px}footer small{display:none}}
+#solidFields fieldset{min-width:0}
+#solidParts{max-height:min(24dvh,14rem);overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable;scrollbar-color:#89aaa7 #202e33}
+#solidParts:focus-visible{outline:2px solid #a1ebce;outline-offset:2px}
+#solidParts .part{padding:4px;min-width:0}#solidParts input{flex:none}#solidParts span{min-width:0}
+#brandLogo{width:24px;height:24px;flex-shrink:0;display:block}#appVersion{font:11px/1 monospace;padding:3px 7px;color:#ff9a79;background:#212e32;border:1px solid #5c433c;border-radius:12px;flex-shrink:0}
+.file-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0;border:0;font-size:0}
+.file-input::file-selector-button{cursor:pointer}
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{background:rgba(16,23,25,.68);overflow:hidden;overscroll-behavior:contain}
+#fileModal{width:min(460px,calc(100vw - 24px));max-width:calc(100vw - 24px);padding:18px;border:1px solid #364449;border-radius:10px;background:#151e21;color:#edf3f4;box-shadow:0 18px 48px rgba(0,0,0,.55)}
+#fileModal[open]{display:flex;flex-direction:column;gap:12px}
+#fileModal h1{font-size:16px;margin:0;letter-spacing:.02em}#fileModal p{margin:0}
+.file-head,.file-foot{display:flex;align-items:center;gap:8px}.file-actions{display:flex;flex-wrap:wrap;gap:8px}
+.file-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;border-radius:6px;background:#212e32;border:1px solid #3a4b50;color:#edf3f4;cursor:pointer;flex:1 1 180px;text-align:center;user-select:none}
+.file-btn:hover{border-color:#85dab9}.file-btn.primary{background:#a1ebce;color:#11261d;font-weight:650;border-color:#85dab9}
+.file-btn:has(.file-input:focus-visible){outline:2px solid #a1ebce;outline-offset:2px;border-color:#85dab9}
+#fileModalMsg{font-size:13px;padding:8px 10px;border-radius:6px;background:#101719;border:1px solid #2c3b40;color:#b3ead3;overflow-wrap:anywhere}
+#fileModalMsg.error{color:#ff9a79;border-color:#5c433c;font-weight:600}
+#fileModalMsg[hidden]{display:none}
+#fileDrop{border:2px dashed #3a4b50;border-radius:8px;padding:22px 14px;text-align:center;background:#101719;color:#a5b6ba;transition:border-color .15s,background .15s,color .15s}
+#fileDrop.dragover{border-color:#a1ebce;background:#1a2b28;color:#edf3f4}
+#stageDropHint{display:none;position:absolute;inset:12px;z-index:5;align-items:center;justify-content:center;border:2px dashed #a1ebce;border-radius:10px;background:rgba(16,23,25,.78);color:#a1ebce;font-weight:600;pointer-events:none;text-align:center;padding:16px}
+#stage.dragover #stageDropHint{display:flex}
+.dir-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0}
+.dir-grid button{padding:4px 2px;font:bold 12px monospace}
+.dir-grid button[data-axis-color="x"]{border-color:#ff6969}
+.dir-grid button[data-axis-color="y"]{border-color:#51dc88}
+.dir-grid button[data-axis-color="z"]{border-color:#65a8ff}
+.dir-grid button[data-axis-color="n"]{border-color:#a1ebce}
+.measure-item{padding:6px 0;border-bottom:1px solid #2c3b40}
+.measure-item:last-child{border-bottom:0}
+.measure-target{margin-top:4px;font-size:12px}
+.measure-target input{width:92px;flex:0 0 auto}
+.arrow-field{margin:6px 0}
+.arrow-field label{display:block;font-size:12px;color:#a5b6ba;margin-bottom:3px}
+.arrow-field input{width:100%}
+</style><header><svg id="brandLogo" aria-hidden="true" viewBox="0 0 28 28" width="24" height="24"><g stroke="#101719" stroke-width="0.9" stroke-linejoin="round"><polygon points="14,3 23.5,8.5 18.75,11.25 14,8.5 9.25,11.25 4.5,8.5" fill="#a1ebce"/><polygon points="4.5,8.5 9.25,11.25 9.25,16.75 14,19.5 14,25 4.5,19.5" fill="#5eb897"/><polygon points="23.5,8.5 23.5,19.5 14,25 14,19.5 18.75,16.75 18.75,11.25" fill="#2e6e58"/><polygon points="14,14 9.25,16.75 9.25,11.25 14,8.5" fill="#e07758"/><polygon points="14,14 14,8.5 18.75,11.25 18.75,16.75" fill="#b8563c"/><polygon points="14,14 18.75,16.75 14,19.5 9.25,16.75" fill="#ff9a79"/></g></svg><b>装配审阅台 Plus</b><span id="appVersion" title="当前系统版本">v1.2.0</span><button id="language" aria-label="Switch to English">English</button><span class="tag">FormNote · 离线</span><div role="group" aria-label="Renderer"><button id="canvasMode" aria-pressed="true">Canvas</button> <button id="threeMode" aria-pressed="false">Three.js</button></div><span id="effects" hidden><label><input id="wire" type="checkbox">Wireframe</label> <label><span>Light</span> <input id="light" type="range" min="0" max="4" step="0.1" value="2"></label></span><div class="spacer"></div><button id="undo">撤销</button><button id="redo">重做</button><button id="open">打开模型</button><button class="primary" id="solidToggle">进入编辑工作台</button><button id="load">导入审阅</button><button class="primary" id="save">导出 JSON</button></header><main><section id="stage"><canvas id="gl" hidden aria-hidden="true"></canvas><canvas id="cv" aria-label="装配模型：拖动旋转，点击表面添加批注"></canvas><div id="pins" class="overlay"></div><svg id="axes" class="overlay" width="100%" height="100%" aria-label="World transform handles" style="touch-action:none"></svg><div class="hud" id="hud"></div><div class="tools row"><button id="fit">全景复位</button><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button></div><div id="stageDropHint" aria-hidden="true">松开以导入 3D 模型或审阅 JSON</div></section><div id="drawerBackdrop" hidden aria-hidden="true"></div><button id="railToggle" aria-expanded="false" aria-controls="toolPanel" aria-label="打开工具面板" title="打开工具面板">工具</button><aside id="toolPanel" aria-label="审阅与编辑面板" tabindex="-1"><section class="section work" id="solidPanel"><h2>独立零件编辑</h2><div id="solidUI" hidden><p class="meta">Edit copies only. Review pins and preview boxes stay in the original review. Export edited parts individually before leaving. A baked STL is a new model fingerprint; the original review JSON will not match.</p><fieldset id="solidFields"><legend>Active part</legend><select id="solidTarget" aria-label="Part to edit"></select><fieldset><legend id="solidPartsLabel">Part visibility</legend><div id="solidParts" role="region" aria-labelledby="solidPartsLabel" tabindex="0"></div><button id="solidSolo">Isolate active part</button> <button id="solidAll">全部显示</button><p class="meta">Hiding a part keeps it selected if active. Visibility does not affect STL export.</p></fieldset><p class="meta">Arrows move the selected copy; rings rotate it about its center. At a crossing the arrow is on top. Hover to see which handle will drag.</p><label id="moveConstraint">Drag constraint<select id="solidAxis"><option value="free">Free · view plane</option><option>X</option><option>Y</option><option>Z</option></select></label><p class="meta">Drag a colored X, Y or Z arrow to move only that world axis. For an end-on axis (dot), drag up to increase. Drag the part for the chosen constraint, or empty space to orbit. Click a surface to set the tool center.</p><label>Absolute translation (mm)</label><div class="vec" id="solidOffset"></div><button id="solidMove">Set translation</button><h2>Solid operation</h2><select id="solidOp" aria-label="Operation"><option value="cut">Cut</option><option value="add">Add</option></select><select id="solidShape" aria-label="Tool shape"><option value="box">Box</option><option value="cylinder">Cylinder · Z axis</option></select><p><label><input id="solidPreview" type="checkbox" checked>实时线框预览</label></p><p class="meta">切除 #ff9a79 / 加料 #9affca（圆柱为 Z 轴 48 边形）</p><p>Tool center · part coordinates (mm)</p><div class="vec" id="solidCenter"></div><p>Full size XYZ (mm; cylinder: diameters X/Y, height Z)</p><div class="vec" id="solidSize"></div><button id="solidApply">Apply to active part</button><hr><button id="solidUndo">Undo part edit</button> <button id="solidRedo">Redo part edit</button> <button id="solidReset">Reset part</button><p><button id="solidSTL" class="primary">Export active part STL</button></p></fieldset></div></section><section class="work section"><h2>审阅工具</h2><select id="mode" aria-label="交互模式"><option value="pin">批注 · 点击放置，拖动旋转</option><option value="orbit">选择 · 点击选件，拖动旋转</option><option value="pan">平移视图 · 拖动</option><option value="move">移动零件 · 拖动 XYZ 箭头锁轴，端视圆点上拖为正</option><option value="cut">切除预览 · 点击目标表面</option><option value="add">加料预览 · 点击目标表面</option><option value="measure">两点测距 · 依次点击表面</option><option value="arrow">方向箭头 · 点击起点并设定方向</option></select><label>目标零件<select id="target"></select></label><p id="dims" class="meta"></p><p>精确增量 / mm</p><div class="vec" id="delta"></div><button id="applyMove">应用位移</button><details id="geom"><summary>盒体预览参数</summary><small>仅供沟通：切除只隐藏目标盒内表面，不封口；加料盒不与网格合并，不可打印。</small><select id="boxList" aria-label="选择预览盒"></select><div id="boxEdit"><p>中心 / mm（未移动装配坐标）</p><div class="vec" id="center"></div><p>尺寸 / mm</p><div class="vec" id="size"></div><button id="applyBox">更新预览</button> <button id="removeBox">删除盒体</button></div></details><details id="arrowPanel"><summary>方向箭头</summary><p class="meta" id="arrowEmpty">尚无方向箭头，切换至“方向箭头”模式点击模型表面创建。</p><select id="arrowList" aria-label="选择方向箭头" hidden></select><div id="arrowEdit" hidden><p class="meta" id="arrowMeta"></p><div class="dir-grid" id="arrowDirs"><button type="button" data-dir="1,0,0" data-axis-color="x">+X</button><button type="button" data-dir="-1,0,0" data-axis-color="x">-X</button><button type="button" data-dir="0,1,0" data-axis-color="y">+Y</button><button type="button" data-dir="0,-1,0" data-axis-color="y">-Y</button><button type="button" data-dir="0,0,1" data-axis-color="z">+Z</button><button type="button" data-dir="0,0,-1" data-axis-color="z">-Z</button><button type="button" data-dir="+N" data-axis-color="n" title="表面法向 +N">+N</button><button type="button" data-dir="-N" data-axis-color="n" title="表面反法向 -N">-N</button></div><button type="button" id="arrowAim" aria-pressed="false">拾取第二点指向</button><div class="arrow-field"><label for="arrowDist">移动距离（mm）</label><input id="arrowDist" type="number" step="any" min="0.001" value="5"></div><div class="arrow-field"><label for="arrowNote">箭头备注</label><textarea id="arrowNote" placeholder="描述该方向的移动意图…"></textarea></div><button type="button" id="removeArrow">删除箭头</button></div></details><div class="meta" id="measureList"></div></section><section class="section"><div class="row"><h2>装配零件</h2><div class="spacer"></div><button id="all">全部显示</button></div><div id="parts"></div></section><section><div class="row"><h2>审阅批注</h2><div class="spacer"></div><button id="prev" aria-label="上一条批注">‹</button><button id="next" aria-label="下一条批注">›</button></div><div id="notes"></div><div id="editor" hidden><p class="meta" id="coords"></p><textarea id="text" aria-label="批注内容" placeholder="在此描述问题或修改建议…"></textarea><button id="del">删除此条</button></div></section></aside><dialog id="fileModal" aria-labelledby="fileModalTitle"><div class="file-head"><h1 id="fileModalTitle">打开模型 / 导入审阅</h1><div class="spacer"></div><form method="dialog"><button type="submit" value="cancel" id="fileModalClose" aria-label="关闭导入面板" title="关闭导入面板">×</button></form></div><p class="meta" id="fileModalDesc">支持本地 STL、OBJ、3MF 模型或 FormNote 审阅 JSON，也可直接拖拽文件到下方区域或 3D 视口。</p><div class="file-actions"><label for="mf" id="pickModelLabel" class="file-btn primary">选择 3D 模型（STL / OBJ / 3MF）<input id="mf" class="file-input" type="file" accept=".stl,.obj,.3mf" aria-label="选择 3D 模型（STL / OBJ / 3MF）"></label><label for="jf" id="pickReviewLabel" class="file-btn">选择审阅 JSON<input id="jf" class="file-input" type="file" accept=".json" aria-label="选择审阅 JSON"></label></div><p id="fileModalMsg" role="status" aria-live="polite" hidden></p><div id="fileDrop">将 STL / OBJ / 3MF 或审阅 JSON 文件拖放到此处</div><div class="file-foot"><button type="button" id="restoreDemo">恢复示例模型</button><div class="spacer"></div><form method="dialog"><button type="submit" value="cancel" id="fileModalCancel">关闭</button></form></div></dialog></main><footer><span role="status" id="status">就绪</span><small>右键或 Shift 拖动平移 · 滚轮缩放 ｜ 装配坐标 / mm</small></footer><script src="vendor/three.min.js"></script><script src="vendor/solid-tools.js"></script><script>
+const DEFAULT=[{"id":"Jade","name":"Jade","color":[0.3,0.8,0.65],"positions":"AABAwQAAAAAAAEBBAAAAAAAAAAAAAAAAAABAwQAAQEEAAAAAAABAwQAAAAAAAEDBAABAwQAAQEEAAAAAAAAAAAAAAAAAAAAAAABAwQAAAAAAAEBBAABAwQAAQEEAAAAAAADAwQAAAAAAAAAAAABAwQAAAAAAAEDBAADAwQAAAAAAAAAAAABAwQAAQEEAAAAAAABAwQAAAAAAAEBBAADAwQAAAAAAAAAAAABAwQAAQMEAAAAAAABAwQAAAAAAAEDBAABAwQAAQMEAAAAAAADAwQAAAAAAAAAAAABAwQAAAAAAAEBBAABAwQAAQMEAAAAAAAAAAAAAAAAAAAAAAABAwQAAAAAAAEDBAAAAAAAAAAAAAAAAAABAwQAAQMEAAAAA"},{"id":"Amber","name":"Amber","color":[0.95,0.65,0.25],"positions":"AAAwQQAAAAAAAABBAACYQQAAAAAAAAAAAAAwQQAAAEEAAAAAAAAwQQAAAAAAAADBAAAwQQAAAEEAAAAAAACYQQAAAAAAAAAAAAAwQQAAAAAAAABBAAAwQQAAAEEAAAAAAABAQAAAAAAAAAAAAAAwQQAAAAAAAADBAABAQAAAAAAAAAAAAAAwQQAAAEEAAAAAAAAwQQAAAAAAAABBAABAQAAAAAAAAAAAAAAwQQAAAMEAAAAAAAAwQQAAAAAAAADBAAAwQQAAAMEAAAAAAABAQAAAAAAAAAAAAAAwQQAAAAAAAABBAAAwQQAAAMEAAAAAAACYQQAAAAAAAAAAAAAwQQAAAAAAAADBAACYQQAAAAAAAAAAAAAwQQAAAMEAAAAA"}];
+// Offline, geometry-only importer. STL/OBJ coordinates are interpreted as millimeters.
+async function readModel(file) {
+  const MiB = 1048576, maxTriangles = 1000000, maxParts = 2048;
+  const fail = message => { throw new Error(message); };
+  if (!file || !file.size || file.size > 128 * MiB) fail('Choose a nonempty model of at most 128 MiB.');
+  const ext = String(file.name).split('.').pop().toLowerCase();
+  if (!['stl','obj','3mf'].includes(ext)) fail('Choose an STL, OBJ, or 3MF file (not a kit ZIP).');
+  const bytes = new Uint8Array(await file.arrayBuffer()), dv = new DataView(bytes.buffer);
+  const decoder = new TextDecoder('utf-8', {fatal:true});
+  const decodeUtf8 = (buf, errMsg = 'Invalid UTF-8 text encoding.') => {
+    try { return decoder.decode(buf); } catch { fail(errMsg); }
+  };
+  const nstr = s => {
+    if (s == null || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s) || !Number.isFinite(+s)) fail('Invalid model number.');
+    return +s;
+  };
+  const parts = [], defaultColor = [.50,.68,.73];
+  let triangles = 0, coords = new Float32Array(1024 * 9), coordLen = 0;
+  function tri(a,b,c) {
+    if (++triangles > maxTriangles) fail('Model exceeds 1,000,000 assembled triangles.');
+    if (coordLen + 9 > coords.length) {
+      const next = new Float32Array(Math.min(maxTriangles * 9, Math.max(coordLen + 9, coords.length * 2)));
+      next.set(coords);
+      coords = next;
+    }
+    for (const p of [a,b,c]) for (const v of p) {
+      const f = Math.fround(v);
+      if (!Number.isFinite(f)) fail('Invalid or excessive coordinate.');
+      coords[coordLen++] = f;
+    }
+  }
+  function finish(name, color = defaultColor) {
+    if (!coordLen) return;
+    if (parts.length >= maxParts) fail('Too many mesh instances (limit 2,048).');
+    const out = coordLen === coords.length ? coords : coords.slice(0, coordLen);
+    if (coordLen === coords.length) coords = new Float32Array(1024 * 9);
+    coordLen = 0;
+    parts.push({id:'import-'+(parts.length+1),name:String(name || file.name).slice(0,256),color:color.slice(),positions:out});
+  }
+  function* lines(decodeErr) {
+    const text = decodeUtf8(bytes, decodeErr); let start=0;
+    for(let i=0;i<=text.length;i++) if(i===text.length || text[i]==='\n' || text[i]==='\r') {
+      if(i-start>65536) fail('Text line exceeds 64 KiB.');
+      const line=text.slice(start,i).trim(); if(line) yield line; start=i+1;
+    }
+  }
+  if(ext==='stl') {
+    const count=bytes.length>=84 ? dv.getUint32(80,true) : 0;
+    if(bytes.length===84+50*count) {
+      if(count>maxTriangles) fail('STL exceeds 1,000,000 triangles.');
+      if(count>0) {
+        if(parts.length>=maxParts) fail('Too many mesh instances (limit 2,048).');
+        const out=new Float32Array(count*9);
+        for(let i=96,t=0,o=0;t<count;t++,i+=50) {
+          for(let v=0;v<3;v++) {
+            const base=i+v*12;
+            for(let k=0;k<3;k++) {
+              const val=dv.getFloat32(base+k*4,true);
+              if(!Number.isFinite(val)) fail('Invalid or excessive coordinate.');
+              out[o++]=val;
+            }
+          }
+        }
+        triangles+=count;
+        parts.push({id:'import-'+(parts.length+1),name:String(file.name).slice(0,256),color:defaultColor.slice(),positions:out});
+      }
+    } else {
+      if(!/^\s*solid\b/i.test(new TextDecoder().decode(bytes.subarray(0,256)))) fail('Invalid or truncated binary STL.');
+      let state='solid', name='', verts=[];
+      for(const line of lines('Invalid or truncated binary STL.')) {
+        const [cmd,...args]=line.split(/\s+/), k=cmd.toLowerCase();
+        if(state==='solid' && k==='solid') {name=args.join(' ');state='facet';}
+        else if(state==='facet' && k==='endsolid') {finish(name);state='solid';}
+        else if(state==='facet' && k==='facet' && args.length===4 && args[0].toLowerCase()==='normal') {args.slice(1).forEach(nstr);state='loop';}
+        else if(state==='loop' && /^outer\s+loop$/i.test(line)) {verts=[];state='vertex';}
+        else if(state==='vertex' && k==='vertex' && args.length===3) {verts.push(args.map(nstr));if(verts.length===3) state='endloop';}
+        else if(state==='endloop' && /^endloop$/i.test(line)) state='endfacet';
+        else if(state==='endfacet' && /^endfacet$/i.test(line)) {tri(...verts);state='facet';}
+        else fail('Malformed ASCII STL facet or solid.');
+      }
+      if(state!=='solid') fail('Truncated ASCII STL.');
+    }
+  } else if(ext==='obj') {
+    const vertices=[]; let name=file.name, work=0;
+    // Ear clipping on the dominant plane handles simple concave polygons as well as quads.
+    function polygon(p) {
+      if(p.length===3) {tri(...p);return;}
+      const normal=[0,0,0];
+      for(let i=0;i<p.length;i++) for(let k=0;k<3;k++) {
+        const a=p[i], b=p[(i+1)%p.length], u=(k+1)%3,v=(k+2)%3;
+        normal[k]+=(a[u]-b[u])*(a[v]+b[v]);
+      }
+      const axis=normal.map(Math.abs).indexOf(Math.max(...normal.map(Math.abs))), u=(axis+1)%3,v=(axis+2)%3, sign=Math.sign(normal[axis]);
+      const cross=(a,b,c)=>sign*((b[u]-a[u])*(c[v]-a[v])-(b[v]-a[v])*(c[u]-a[u]));
+      while(p.length>3) {
+        let ok=false;
+        for(let i=0;i<p.length;i++) {
+          if((work+=p.length)>8000000) fail('OBJ polygon triangulation exceeds work limit.');
+          const a=p[(i+p.length-1)%p.length],b=p[i],c=p[(i+1)%p.length];
+          if(cross(a,b,c)<=0 || p.some(q=>q!==a && q!==b && q!==c && cross(a,b,q)>=0 && cross(b,c,q)>=0 && cross(c,a,q)>=0)) continue;
+          tri(a,b,c);p.splice(i,1);ok=true;break;
+        }
+        if(!ok) fail('Degenerate or non-simple OBJ face; triangulate before importing.');
+      }
+      tri(...p);
+    }
+    for(const raw of lines()) {
+      const line=raw.split('#',1)[0].trim(); if(!line) continue;
+      if(line.endsWith('\\')) fail('OBJ line continuation is not supported.');
+      const [k,...args]=line.split(/\s+/);
+      if(k==='o'||k==='g') {finish(name);name=args.join(' ') || file.name;}
+      else if(k==='v') {
+        if(vertices.length>=2000000 || args.length<3) fail('Invalid OBJ vertex or vertex limit exceeded.');
+        if(args.length===4 && nstr(args[3])!==1) fail('Weighted OBJ vertices are not supported.');
+        vertices.push(args.slice(0,3).map(nstr));
+      } else if(k==='f') {
+        if(args.length<3 || args.length>256) fail('OBJ faces must have 3–256 vertices.');
+        polygon(args.map(token=>{
+          if(!/^[+-]?\d+(?:\/(?:[+-]?\d+)?(?:\/[+-]?\d+)?)?$/.test(token)) fail('Invalid OBJ face index.');
+          const i=Number(token.split('/')[0]); const p=vertices[i<0?vertices.length+i:i-1];
+          if(!p) fail('Missing OBJ vertex.'); return p;
+        }));
+      } else if(['curv','curv2','surf','l','p','call'].includes(k)) fail('Only OBJ polygon meshes are supported.');
+    }
+    finish(name);
+  } else {
+    const u16=i=>dv.getUint16(i,true), u32=i=>dv.getUint32(i,true), entries=new Map();
+    let end=bytes.length-22;
+    for(;end>=Math.max(0,bytes.length-65557);end--) if(u32(end)===0x06054b50 && end+22+u16(end+20)===bytes.length) break;
+    if(end<Math.max(0,bytes.length-65557) || u16(end+4)||u16(end+6)||u16(end+8)!==u16(end+10)||u16(end+10)>2048) fail('Invalid, split, ZIP64 or oversized 3MF archive.');
+    let pos=u32(end+16);if(pos+u32(end+12)!==end) fail('Invalid 3MF ZIP directory.');
+    for(let j=0;j<u16(end+10);j++) {
+      if(pos+46>end || u32(pos)!==0x02014b50) fail('Invalid ZIP entry.');
+      const n=u16(pos+28),next=pos+46+n+u16(pos+30)+u16(pos+32);
+      if(next>end) fail('Truncated ZIP directory.');
+      const key=decodeUtf8(bytes.subarray(pos+46,pos+46+n)).toLowerCase();
+      if(entries.has(key)) fail('Ambiguous ZIP entry name.');
+      entries.set(key,{method:u16(pos+10),flags:u16(pos+8),size:u32(pos+24),packed:u32(pos+20),offset:u32(pos+42)});pos=next;
+    }
+    if(pos!==end) fail('Invalid ZIP directory length.');
+    async function xml(key,limit) {
+      const e=entries.get(key);if(!e) fail('Missing 3MF part: '+key);
+      const {method,flags,size,packed,offset}=e;
+      if(size>limit || flags&1 || ![0,8].includes(method)) fail('Oversized, encrypted or unsupported 3MF ZIP entry.');
+      if(offset+30>end || u32(offset)!==0x04034b50) fail('Invalid local ZIP header.');
+      const i=offset+30+u16(offset+26)+u16(offset+28);if(i+packed>u32(end+16)) fail('Truncated ZIP payload.');
+      let data=bytes.subarray(i,i+packed);
+      if(method===8) {
+        let ds;try{ds=new DecompressionStream('deflate-raw');}catch{fail('This browser lacks native raw DEFLATE support for 3MF.');}
+        const reader=new Blob([data]).stream().pipeThrough(ds).getReader();data=new Uint8Array(size);let n=0;
+        try{for(;;){const {done,value}=await reader.read();if(done) break;if(n+value.length>size){await reader.cancel();fail('ZIP expansion exceeds declared size.');}data.set(value,n);n+=value.length;}}catch(err){if(err?.message==='ZIP expansion exceeds declared size.')throw err;fail('Corrupted 3MF ZIP stream.');}
+        if(n!==size) fail('Incomplete ZIP payload.');
+      } else if(data.length!==size) fail('Invalid stored ZIP entry length.');
+      const text=decodeUtf8(data);if(/<!DOCTYPE|<!ENTITY/i.test(text)) fail('XML entities and document types are unsupported.');
+      for(let j=text.indexOf('<'), count=0;j!==-1;j=text.indexOf('<',j+1)) if(++count>4000000) fail('3MF XML node limit exceeded.');
+      const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.getElementsByTagName('parsererror').length) fail('Malformed 3MF XML.');return doc.documentElement;
+    }
+    let key='3d/3dmodel.model';
+    if(entries.has('_rels/.rels')) {
+      const rels=await xml('_rels/.rels',128*1024);
+      const rel=Array.from(rels.children).find(e=>(e.getAttribute('Type')||'').endsWith('/3dmodel'));
+      if(!rel || rel.getAttribute('TargetMode')==='External') fail('No local 3MF root model relationship.');
+      key=(rel.getAttribute('Target')||'').replace(/^\/?(?:\.\/)?/,'').toLowerCase();
+    }
+    const model=await xml(key,128*MiB), ns=model.namespaceURI;
+    if(model.localName!=='model'||!ns || !ns.endsWith('/3dmanufacturing/core/2015/02')) fail('Unsupported 3MF core format.');
+    if((model.getAttribute('requiredextensions')||'').trim()) fail('3MF required extensions are not supported; export a flattened core 3MF.');
+    const units=new Map(Object.entries({micron:.001,millimeter:1,centimeter:10,inch:25.4,foot:304.8,meter:1000}));
+    const scale=units.get(model.getAttribute('unit')||'millimeter');if(!scale) fail('Unknown 3MF unit.');
+    const children=(e,n)=>Array.from(e?.children||[]).filter(x=>x.namespaceURI===ns && x.localName===n);
+    const first=(e,n)=>children(e,n)[0], id=e=>e.getAttribute('id');
+    const resources=first(model,'resources'), objects=new Map(), cache=new Map();
+    for(const obj of children(resources,'object')) {if(objects.has(id(obj))) fail('Duplicate 3MF object ID.');objects.set(id(obj),obj);}
+    const identity=[1,0,0,0,1,0,0,0,1,0,0,0];
+    function matrix(e) {
+      if(Array.from(e.attributes).some(a=>a.localName==='path')) fail('External 3MF component paths are not supported; flatten this model.');
+      if(!e.hasAttribute('transform')) return identity;
+      const m=e.getAttribute('transform').trim().split(/\s+/).map(nstr);if(m.length!==12) fail('Invalid 3MF transform.');return m;
+    }
+    function apply(m,v,point=true) {return [0,1,2].map(i=>v[0]*m[i]+v[1]*m[3+i]+v[2]*m[6+i]+(point?m[9+i]:0));}
+    function compose(parent,child) {return [0,3,6,9].flatMap(i=>apply(parent,child.slice(i,i+3),i===9));}
+    let visits=0;
+    function visit(ref,parent,depth) {
+      if(depth>32 || ++visits>8192) fail('Cyclic or excessive 3MF component tree.');
+      const obj=objects.get(ref.getAttribute('objectid'));if(!obj) fail('Missing 3MF object reference.');
+      const m=compose(parent,matrix(ref)),mesh=first(obj,'mesh');
+      if(!mesh) {const refs=children(first(obj,'components'),'component');if(!refs.length) fail('Unsupported 3MF object (mesh or components required).');for(const r of refs) visit(r,m,depth+1);return;}
+      if(!cache.has(obj)) {
+        const verts=children(first(mesh,'vertices'),'vertex').map(v=>['x','y','z'].map(k=>nstr(v.getAttribute(k))));
+        const faces=children(first(mesh,'triangles'),'triangle').map(t=>['v1','v2','v3'].map(k=>{const s=t.getAttribute(k);if(!/^\d+$/.test(s)||+s>=verts.length) fail('Invalid 3MF triangle index.');return +s;}));
+        if(!faces.length) fail('Empty 3MF mesh.');cache.set(obj,{verts,faces});
+      }
+      const {verts,faces}=cache.get(obj);
+      const det=m[0]*(m[4]*m[8]-m[5]*m[7])-m[1]*(m[3]*m[8]-m[5]*m[6])+m[2]*(m[3]*m[7]-m[4]*m[6]);
+      for(const [a,b,c] of faces) tri(...(det<0?[a,c,b]:[a,b,c]).map(i=>apply(m,verts[i]).map(x=>x*scale)));
+      finish(obj.getAttribute('name') || 'Object '+id(obj));
+    }
+    for(const item of children(first(model,'build'),'item')) visit(item,identity,0);
+  }
+  if(!parts.length) fail('No triangles in the selected model or build.');
+  return parts;
+}
+
+;(()=>{'use strict';
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});
+// Bind authored UI nodes before model names, notes or generated options enter the DOM.
+const catalog=new Map();
+for(const line of `装配审阅台 Plus|Assembly Review Plus
+当前系统版本|Current system version
+FormNote · 离线|FormNote · Offline
+模型没有零件|Model contains no parts
+零件编号无效或重复|Invalid or duplicate part ID
+三角面数据长度无效|Invalid triangle data length
+模型包含非有限坐标|Model contains non-finite coordinates
+零件颜色无效|Invalid part color
+请选择不超过 128 MiB 的非空模型。|Choose a nonempty model of at most 128 MiB.
+请选择 STL、OBJ 或 3MF 文件（不是套件 ZIP）。|Choose an STL, OBJ, or 3MF file (not a kit ZIP).
+模型数值无效。|Invalid model number.
+装配后的模型超过 1,000,000 个三角面。|Model exceeds 1,000,000 assembled triangles.
+坐标无效或过大。|Invalid or excessive coordinate.
+网格实例超过 2,048 个。|Too many mesh instances (limit 2,048).
+文本行超过 64 KiB。|Text line exceeds 64 KiB.
+STL 超过 1,000,000 个三角面。|STL exceeds 1,000,000 triangles.
+二进制 STL 无效或不完整。|Invalid or truncated binary STL.
+ASCII STL 面或实体格式错误。|Malformed ASCII STL facet or solid.
+ASCII STL 不完整。|Truncated ASCII STL.
+OBJ 多边形三角化超出计算上限。|OBJ polygon triangulation exceeds work limit.
+OBJ 面退化或自交，请先三角化再导入。|Degenerate or non-simple OBJ face; triangulate before importing.
+不支持 OBJ 续行。|OBJ line continuation is not supported.
+OBJ 顶点无效或数量超限。|Invalid OBJ vertex or vertex limit exceeded.
+不支持带权重的 OBJ 顶点。|Weighted OBJ vertices are not supported.
+OBJ 面须包含 3–256 个顶点。|OBJ faces must have 3–256 vertices.
+OBJ 面索引无效。|Invalid OBJ face index.
+缺少 OBJ 顶点。|Missing OBJ vertex.
+仅支持 OBJ 多边形网格。|Only OBJ polygon meshes are supported.
+3MF 文件无效、分卷、采用 ZIP64 或过大。|Invalid, split, ZIP64 or oversized 3MF archive.
+3MF ZIP 目录无效。|Invalid 3MF ZIP directory.
+ZIP 条目无效。|Invalid ZIP entry.
+ZIP 目录不完整。|Truncated ZIP directory.
+ZIP 条目名称有歧义。|Ambiguous ZIP entry name.
+ZIP 目录长度无效。|Invalid ZIP directory length.
+缺少 3MF 部件：{0}|Missing 3MF part: {0}
+3MF ZIP 条目过大、已加密或不受支持。|Oversized, encrypted or unsupported 3MF ZIP entry.
+ZIP 本地文件头无效。|Invalid local ZIP header.
+ZIP 数据被截断。|Truncated ZIP payload.
+此浏览器不支持 3MF 所需的原生 raw DEFLATE 解压。|This browser lacks native raw DEFLATE support for 3MF.
+解压数据超过声明大小。|ZIP expansion exceeds declared size.
+ZIP 数据不完整。|Incomplete ZIP payload.
+未压缩 ZIP 条目长度无效。|Invalid stored ZIP entry length.
+不支持 XML 实体或文档类型声明。|XML entities and document types are unsupported.
+3MF XML 节点超限。|3MF XML node limit exceeded.
+3MF XML 格式错误。|Malformed 3MF XML.
+没有指向本地 3MF 根模型的关系。|No local 3MF root model relationship.
+不支持此 3MF 核心格式。|Unsupported 3MF core format.
+不支持此 3MF 必需扩展，请导出扁平化的核心 3MF。|3MF required extensions are not supported; export a flattened core 3MF.
+未知的 3MF 单位。|Unknown 3MF unit.
+3MF 对象编号重复。|Duplicate 3MF object ID.
+不支持外部 3MF 组件路径，请扁平化模型。|External 3MF component paths are not supported; flatten this model.
+3MF 变换无效。|Invalid 3MF transform.
+3MF 组件树循环或过大。|Cyclic or excessive 3MF component tree.
+缺少 3MF 对象引用。|Missing 3MF object reference.
+不支持此 3MF 对象（需要网格或组件）。|Unsupported 3MF object (mesh or components required).
+3MF 三角面索引无效。|Invalid 3MF triangle index.
+3MF 网格为空。|Empty 3MF mesh.
+所选模型或构建中没有三角面。|No triangles in the selected model or build.
+需要 1–32000 个完整的 Float32 三角面。|Expected 1–32000 complete Float32 triangles.
+存在退化三角面。|Degenerate triangle.
+网格为非流形或绕序不一致。|Non-manifold or inconsistent winding.
+网格未闭合，每条边须连接两个面。|Open mesh: every edge must have two incident faces.
+需要表面朝外且体积为正的实体。|Expected an outward-facing solid with positive volume.
+存在退化面。|Degenerate face.
+网格布尔运算复杂度超限。|Mesh exceeds boolean complexity limit.
+布尔运算结果为空。|Boolean result is empty.
+结果超过三角面数量上限。|Result exceeds triangle limit.
+网格拼接复杂度超限。|Mesh exceeds stitching complexity limit.
+不支持此运算或工具形状。|Unsupported operation or tool shape.
+工具尺寸或中心无效。|Invalid tool dimensions or center.
+工具尺寸须大于零。|Tool dimensions must be positive.
+相对模型而言，特征过小。|Features are too small relative to the model.
+渲染器|Renderer
+线框|Wireframe
+灯光|Light
+撤销|Undo
+重做|Redo
+打开模型|Open model
+进入编辑工作台|Open editor
+返回审阅|Back to review
+导入审阅|Import review
+导出 JSON|Export JSON
+工具|Tools
+全景复位|Fit view
+缩小|Zoom out
+放大|Zoom in
+装配模型：拖动旋转，点击表面添加批注|Assembly model: drag to orbit, click a surface to annotate
+世界坐标变换手柄|World transform handles
+独立零件编辑|Single-part editor
+仅编辑副本，批注和预览盒保留在原审阅中。离开前请分别导出已编辑零件。烘焙后的 STL 具有新的模型指纹，不能使用原审阅 JSON。|Edit copies only. Review pins and preview boxes stay in the original review. Export edited parts individually before leaving. A baked STL is a new model fingerprint; the original review JSON will not match.
+当前零件|Active part
+待编辑零件|Part to edit
+箭头移动所选副本，圆环绕零件中心旋转。交叉处优先拖动箭头，悬停可查看手柄。|Arrows move the selected copy; rings rotate it about its center. At a crossing the arrow is on top. Hover to see which handle will drag.
+拖动约束|Drag constraint
+自由 · 视图平面|Free · view plane
+拖动彩色箭头可沿对应世界轴移动。轴正对视图时显示为圆点，上拖为正。拖动零件遵循所选约束，拖动空白处旋转视图。点击表面设置工具中心。|Drag a colored X, Y or Z arrow to move only that world axis. For an end-on axis (dot), drag up to increase. Drag the part for the chosen constraint, or empty space to orbit. Click a surface to set the tool center.
+绝对位移（mm）|Absolute translation (mm)
+设定位移|Set translation
+实体运算|Solid operation
+运算类型|Operation
+切除|Cut
+加料|Add
+工具形状|Tool shape
+长方体|Box
+圆柱体 · Z 轴|Cylinder · Z axis
+工具中心 · 零件坐标（mm）|Tool center · part coordinates (mm)
+完整尺寸 XYZ（mm；圆柱：X/Y 为直径，Z 为高度）|Full size XYZ (mm; cylinder: diameters X/Y, height Z)
+应用至当前零件|Apply to active part
+撤销零件编辑|Undo part edit
+重做零件编辑|Redo part edit
+重置零件|Reset part
+导出当前零件 STL|Export active part STL
+审阅工具|Review tools
+交互模式|Interaction mode
+批注 · 点击放置，拖动旋转|Annotate · click to place, drag to orbit
+选择 · 点击选件，拖动旋转|Select · click a part, drag to orbit
+平移视图 · 拖动|Pan view · drag
+移动零件 · 拖动 XYZ 箭头锁轴，端视圆点上拖为正|Move part · drag an axis arrow; drag an end-on dot up to increase
+切除预览 · 点击目标表面|Preview cut · click a surface
+加料预览 · 点击目标表面|Preview addition · click a surface
+两点测距 · 依次点击表面|Measure · click two surface points
+目标零件|Target part
+精确增量 / mm|Exact displacement / mm
+应用位移|Apply displacement
+盒体预览参数|Preview box settings
+仅供沟通：切除只隐藏目标盒内表面，不封口；加料盒不与网格合并，不可打印。|For review only: cuts hide surfaces without capping them; added boxes do not merge with the mesh and are not printable.
+选择预览盒|Select preview box
+中心 / mm（未移动装配坐标）|Center / mm (original assembly coordinates)
+尺寸 / mm|Size / mm
+更新预览|Update preview
+删除盒体|Remove box
+装配零件|Assembly parts
+零件可见性|Part visibility
+独显当前零件|Isolate active part
+隐藏当前零件不会取消选中。可见性不影响 STL 导出。|Hiding a part keeps it selected if active. Visibility does not affect STL export.
+全部显示|Show all
+审阅批注|Review notes
+上一条批注|Previous note
+下一条批注|Next note
+批注内容|Note text
+在此描述问题或修改建议…|Describe a problem or suggested change…
+删除此条|Delete note
+就绪|Ready
+右键或 Shift 拖动平移 · 滚轮缩放 ｜ 装配坐标 / mm|Right-drag or Shift-drag to pan · scroll to zoom · assembly coordinates / mm
+隐藏|Hide
+显示|Show
+独显|Isolate
+查看批注|View note
+尚无批注，点击模型表面开始。|No notes yet. Click a model surface to start.
+未填写|Empty note
+点击模型表面添加批注|Click a model surface to add a note
+已导出完整审阅 JSON|Full review exported as JSON
+审阅与当前模型不匹配|Review does not match this model
+审阅参数无效|Invalid review parameters
+视图参数无效|Invalid view parameters
+已恢复审阅|Review restored
+请输入有效的三轴位移|Enter a valid displacement for all three axes
+中心须为有限数，尺寸必须大于零|Enter finite center coordinates and positive sizes
+请点击可见的模型表面|Click a visible model surface
+已添加表面批注|Surface note added
+已选第一点，请点击第二点|First point selected. Click the second point.
+已记录两点距离|Distance recorded
+已创建预览盒，可调整中心与尺寸|Preview box created. Adjust its center and size.
+当前审阅有未导出的更改，仍要替换吗？|Replace the current review? It has unexported changes.
+已取消替换|Replacement canceled
+正在编辑独立副本。请选择表面或输入工具坐标。|Editing independent copies. Pick a surface or enter tool coordinates.
+离开并丢弃所有工作副本？请先将各已编辑零件导出为 STL。原审阅保持不变。|Leave and discard all working copies? Export each edited part as STL first. The original review will remain unchanged.
+已恢复原审阅。|Original review restored.
+请输入三个有限位移值。|Enter three finite offsets.
+请输入有限坐标和正尺寸。|Enter finite coordinates and positive sizes.
+几何引擎不可用，请检查 vendor/solid-tools.js 及其依赖。|Geometry engine unavailable: check vendor/solid-tools.js and its dependencies.
+正在执行实体运算…|Applying solid operation…
+没有返回有效三角面|No valid triangles returned
+几何引擎不可用|Geometry engine unavailable
+位移超出 STL 坐标范围|Translation exceeds STL coordinate range
+WebGL 上下文丢失，已切换至 Canvas|WebGL context lost — Canvas
+WebGL 上下文丢失|WebGL context lost
+原网格包围盒 X / Y / Z（mm）|Original mesh bounds X / Y / Z (mm)
+累计位移：|Total displacement:
+测距|Distance
+移动|Move
+旋转|Rotate
+上拖为正|drag up to increase
+{0} ｜ {1} 个零件|{0} · {1} parts
+已应用位移：{0} mm|Displacement applied: {0} mm
+拖动增量：{0} mm|Drag displacement: {0} mm
+正在读取 {0}|Reading {0}
+读取失败：{0}|Read failed: {0}
+已应用至 {0} · {1} 个三角面|Applied to {0} · {1} triangles
+运算未应用：{0}|Operation not applied: {0}
+已导出 {0}，位移已烘焙。|Exported {0} with its translation baked once.
+导出失败：{0}|Export failed: {0}
+工具已定位到 {0} 表面（零件坐标）。|Tool centered on {0} surface (part coordinates).
+内置模型未载入：{0}；可打开本地模型|Built-in model not loaded: {0}; open a local model instead
+Three.js 不可用，已切换至 Canvas：{0}|Three.js unavailable — Canvas: {0}
+实时线框预览|Live wireframe preview
+切除 #ff9a79 / 加料 #9affca（圆柱为 Z 轴 48 边形）|Cut #ff9a79 / Add #9affca (Z-axis 48-gon cylinder)
+单个零件超过 32,000 个三角面。|Part exceeds 32,000 triangles.
+文本编码不是有效的 UTF-8。|Invalid UTF-8 text encoding.
+3MF ZIP 压缩流已损坏。|Corrupted 3MF ZIP stream.
+审阅 JSON 格式无效|Invalid review JSON format
+审阅与编辑面板|Review and edit panel
+打开工具面板|Open tools panel
+关闭工具面板|Close tools panel
+批注 #{0}|Note #{0}
+批注 #{0}：{1}|Note #{0}: {1}
+Canvas|Canvas
+Three.js · WebGL|Three.js · WebGL
+打开模型 / 导入审阅|Open model / Import review
+关闭导入面板|Close import panel
+支持本地 STL、OBJ、3MF 模型或 FormNote 审阅 JSON，也可直接拖拽文件到下方区域或 3D 视口。|Supports local STL, OBJ, 3MF models or FormNote review JSON. You can also drag and drop files below or onto the 3D viewport.
+选择 3D 模型（STL / OBJ / 3MF）|Choose 3D model (STL / OBJ / 3MF)
+选择审阅 JSON|Choose review JSON
+将 STL / OBJ / 3MF 或审阅 JSON 文件拖放到此处|Drop an STL / OBJ / 3MF model or review JSON file here
+恢复示例模型|Restore demo model
+关闭|Close
+松开以导入 3D 模型或审阅 JSON|Release to import 3D model or review JSON
+已恢复示例模型|Demo model restored
+请先返回审阅再导入文件|Return to review before importing a file
+模型超过 32,000 个三角面，已自动切换至 Three.js · WebGL|Model exceeds 32,000 triangles — switched to Three.js · WebGL
+布尔运算仅支持不超过 32,000 个三角面的零件。|Boolean operations are limited to parts with at most 32,000 triangles.
+方向箭头 · 点击起点并设定方向|Direction arrow · click anchor and set direction
+方向箭头|Direction arrows
+选择方向箭头|Select direction arrow
+尚无方向箭头，切换至“方向箭头”模式点击模型表面创建。|No direction arrows yet. Switch to Direction arrow mode and click a surface.
+拾取第二点指向|Pick 2nd point to aim
+取消第二点指向|Cancel 2nd point aim
+移动距离（mm）|Move distance (mm)
+箭头备注|Arrow note
+描述该方向的移动意图…|Describe the intended move along this direction…
+删除箭头|Remove arrow
+已创建方向箭头，可调整方向与距离|Direction arrow created. Adjust its direction and distance.
+请点击模型表面作为箭头指向目标|Click a model surface to aim the arrow
+已指向第二点方向|Arrow aimed toward second point
+第二点不能与起点重合|Second point cannot coincide with anchor
+方向箭头距离必须大于零|Arrow distance must be positive
+已更新方向箭头方向|Arrow direction updated
+已删除方向箭头|Direction arrow removed
+目标|Target
+目标值 (mm)|Target (mm)
+可选|Optional
+目标距离须为非负有限数|Target distance must be a non-negative finite number
+已更新测距目标值：{0} mm|Measurement target updated: {0} mm
+已清除测距目标值|Measurement target cleared
+删除测距|Delete measurement
+方向|Direction
+表面法向 +N|Surface normal +N
+表面反法向 -N|Inverse normal -N
+{0} {1} · {2}°|{0} {1} · {2}°`.split('\n')){const pair=line.split('|');for(const key of pair)catalog.set(key,pair)}
+let lang='zh';try{if(localStorage.getItem('formnote.language')==='en')lang='en'}catch{}
+const tr=(key,...args)=>(catalog.get(key)?.[lang==='en'?1:0]??key).replace(/\{(\d+)\}/g,(m,i)=>args[i]??m);
+const bindings=[];
+for(const el of document.querySelectorAll('header *,main *,footer *')){
+ for(const node of el.childNodes)if(node.nodeType===3&&catalog.has(node.data.trim())){const key=node.data.trim();bindings.push(()=>node.data=tr(key))}
+ for(const attr of ['aria-label','placeholder','title']){const key=el.getAttribute(attr);if(catalog.has(key))bindings.push(()=>el.setAttribute(attr,tr(key)))}
+}
+let statusKey='就绪',statusArgs=[],modalMsgKey='',modalMsgArgs=[];
+const errorStatusKeys=new Set(['读取失败：{0}','运算未应用：{0}','Operation not applied: {0}','导出失败：{0}','Export failed: {0}','内置模型未载入：{0}；可打开本地模型','Three.js 不可用，已切换至 Canvas：{0}','Three.js unavailable — Canvas: {0}','WebGL 上下文丢失，已切换至 Canvas','WebGL context lost — Canvas','请输入有效的三轴位移','中心须为有限数，尺寸必须大于零','请输入三个有限位移值。','Enter three finite offsets.','请输入有限坐标和正尺寸。','Enter finite coordinates and positive sizes.','几何引擎不可用，请检查 vendor/solid-tools.js 及其依赖。','Geometry engine unavailable: check vendor/solid-tools.js and its dependencies.','请先返回审阅再导入文件','第二点不能与起点重合','方向箭头距离必须大于零','目标距离须为非负有限数']);
+function errorText(message){const key=String(message||'').replace(/^FormNote: /,'');return key.startsWith('Missing 3MF part: ')?tr('Missing 3MF part: {0}',key.slice(18)):tr(key)}
+function statusText(){const el=$('status'),isErr=errorStatusKeys.has(statusKey);el.classList.toggle('error',isErr);el.setAttribute('role',isErr?'alert':'status');el.textContent=tr(statusKey,...statusArgs.map(v=>typeof v==='function'?v():v))}
+function say(key,...args){statusKey=key;statusArgs=args;statusText()}
+function renderModalMsg(){const el=$('fileModalMsg');if(!el)return;if(!modalMsgKey){el.hidden=true;el.textContent='';el.classList.remove('error');el.setAttribute('role','status');return}const isErr=errorStatusKeys.has(modalMsgKey);el.hidden=false;el.classList.toggle('error',isErr);el.setAttribute('role',isErr?'alert':'status');el.textContent=tr(modalMsgKey,...modalMsgArgs.map(v=>typeof v==='function'?v():v))}
+function setModalMsg(key,...args){modalMsgKey=key;modalMsgArgs=args;renderModalMsg()}
+function clearModalMsg(){modalMsgKey='';modalMsgArgs=[];renderModalMsg()}
+const main=document.querySelector('main'),stage=$('stage'),backdrop=$('drawerBackdrop'),toolPanel=$('toolPanel'),compact=matchMedia('(max-width:720px)');
+function updateRailToggleA11y(open){const btn=$('railToggle'),label=tr(open?'关闭工具面板':'打开工具面板');btn.setAttribute('aria-expanded',String(open));btn.setAttribute('aria-label',label);btn.title=label}
+function focusFirstInDrawer(){const first=Array.from(toolPanel.querySelectorAll('button,select,input,textarea,summary,[tabindex]:not([tabindex="-1"])')).find(el=>!el.disabled&&el.offsetParent!==null);(first||toolPanel).focus({preventScroll:true})}
+function drawer(open,{focusPanel=true,restoreFocus=false}={}){const active=compact.matches&&!!open;main.classList.toggle('drawer',active);backdrop.hidden=!active;stage.inert=active;if(active){toolPanel.setAttribute('role','dialog');toolPanel.setAttribute('aria-modal','true')}else{toolPanel.removeAttribute('role');toolPanel.removeAttribute('aria-modal')}updateRailToggleA11y(active);if(active&&focusPanel)focusFirstInDrawer();else if(!active&&restoreFocus)$('railToggle').focus();draw()}
+$('railToggle').onclick=()=>{const next=!main.classList.contains('drawer');drawer(next,{focusPanel:next,restoreFocus:!next})};
+backdrop.onclick=()=>{if(compact.matches&&main.classList.contains('drawer'))drawer(false,{restoreFocus:true})};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fileModal')?.open&&compact.matches&&main.classList.contains('drawer')){e.preventDefault();drawer(false,{restoreFocus:true})}});
+compact.addEventListener('change',()=>{if(!compact.matches)drawer(false,{focusPanel:false,restoreFocus:false});else{updateRailToggleA11y(main.classList.contains('drawer'));draw()}});
+window.addEventListener('resize',draw);
+function languageUI(){document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title='FormNote · '+tr('装配审阅台 Plus');bindings.forEach(f=>f());$('language').textContent=lang==='zh'?'English':'中文';$('language').setAttribute('aria-label',lang==='zh'?'Switch to English':'切换到中文');$('language').lang=lang==='zh'?'en':'zh-CN';$('solidToggle').textContent=tr(review?'返回审阅':'进入编辑工作台');updateRailToggleA11y(compact.matches&&main.classList.contains('drawer'));statusText();renderModalMsg()}
+$('language').onclick=()=>{lang=lang==='en'?'zh':'en';try{localStorage.setItem('formnote.language',lang)}catch{}languageUI();reviewLabels();hudLabel();draw()};
+function hudLabel(){if(model.length)$('hud').textContent=tr('{0} ｜ {1} 个零件',filename,model.length)}
+let model=[],filename='',key='',notes=[],selected=0,serial=1,origin=[0,0,0],radius=1,yaw,pitch,zoom,frame=0,depth,owner,pickNormal,img,cam,dirty=false,epoch=0,modelTris=0;
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function decodePositions(pos){
+ if(typeof pos==='string'){const bin=atob(pos);if(!bin.length||bin.length%36)throw Error('三角面数据长度无效');const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return {bytes,a:new Float32Array(bytes.buffer)}}
+ if(pos instanceof Float32Array){if(!pos.length||pos.length%9)throw Error('三角面数据长度无效');return {bytes:new Uint8Array(pos.buffer,pos.byteOffset,pos.byteLength),a:pos}}
+ if(pos instanceof ArrayBuffer){if(!pos.byteLength||pos.byteLength%36)throw Error('三角面数据长度无效');return {bytes:new Uint8Array(pos),a:new Float32Array(pos)}}
+ if(ArrayBuffer.isView(pos)){if(!pos.byteLength||pos.byteLength%36)throw Error('三角面数据长度无效');const rawBytes=new Uint8Array(pos.buffer,pos.byteOffset,pos.byteLength),bytes=rawBytes.byteOffset%4?rawBytes.slice():rawBytes;return {bytes,a:new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4)}}
+ throw Error('三角面数据长度无效');
+}
+function setup(raw,name){if(!Array.isArray(raw)||!raw.length)throw Error('模型没有零件');if(raw.length>2048)throw Error('Too many mesh instances (limit 2,048).');let lo=[Infinity,Infinity,Infinity],hi=lo.map(v=>-v),ids=new Set(),hash=2166136261,totalTris=0;const mix=n=>hash=Math.imul(hash^n,16777619)>>>0;
+ const m=raw.map(p=>{if(!['string','number'].includes(typeof p.id)||ids.has(String(p.id)))throw Error('零件编号无效或重复');ids.add(String(p.id));const {bytes,a}=decodePositions(p.positions),tris=a.length/9;if((totalTris+=tris)>1000000)throw Error('Model exceeds 1,000,000 assembled triangles.');for(const v of new TextEncoder().encode(JSON.stringify(p.id)))mix(v);for(let i=0;i<bytes.length;i++)mix(bytes[i]);for(let i=0;i<a.length;i++){let k=i%3,v=a[i];if(!Number.isFinite(v))throw Error('模型包含非有限坐标');if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v}if(!Array.isArray(p.color)||p.color.length!==3||!p.color.every(Number.isFinite))throw Error('零件颜色无效');return {id:p.id,name:String(p.name),color:p.color.map(v=>clamp(v,0,1)*255),a,visible:true}});
+ model=m;modelTris=totalTris;for(const p of model){p.t=[0,0,0];p.lo=[Infinity,Infinity,Infinity];p.hi=p.lo.map(v=>-v);for(let i=0;i<p.a.length;i++){let k=i%3,v=p.a[i];if(v<p.lo[k])p.lo[k]=v;if(v>p.hi[k])p.hi[k]=v}}boxes=[];measures=[];arrows=[];arrowSerial=1;selectedArrow=0;arrowPickTarget=false;arrowNormals.clear();first=null;target=m[0];boxIndex=-1;past=[];future=[];drag=null;key=hash.toString(16);filename=name;notes=[];selected=0;serial=1;dirty=false;base=lo.map((v,i)=>(v+hi[i])/2);radius=Math.hypot(...hi.map((v,i)=>v-lo[i]))/2||1;home();panels();hudLabel();if(totalTris>32000)enableThree('模型超过 32,000 个三角面，已自动切换至 Three.js · WebGL');else say('点击模型表面添加批注')}
+function home(){origin=base.slice();yaw=-.87;pitch=.52;zoom=1;draw()}
+function draw(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()})}
+
+let gpu, scene, camera, keyLight, usingGPU=false;
+const cache=new Map(), glCanvas=$('gl');
+function switchView(use, message,...args){
+  usingGPU=use; glCanvas.hidden=!use; $('effects').hidden=!use;
+  for(const [id,active] of [['canvasMode',!use],['threeMode',use]]) $(id).setAttribute('aria-pressed',String(active));
+  say(message,...args); draw();
+}
+function enableThree(message='Three.js · WebGL',...args){
+  try {
+    if(!gpu){
+      gpu=new THREE.WebGLRenderer({canvas:glCanvas,alpha:true,antialias:true});
+      scene=new THREE.Scene(); camera=new THREE.OrthographicCamera();
+      scene.add(new THREE.AmbientLight(0xffffff,.8));
+      keyLight=new THREE.DirectionalLight(0xfff4df,2); scene.add(keyLight);
+    }
+    if(gpu.getContext().isContextLost()) throw Error('WebGL context lost');
+    switchView(true,message,...args);
+    return true;
+  } catch(err){switchView(false,'Three.js unavailable — Canvas: {0}',()=>errorText(err.message));return false}
+}
+$('canvasMode').onclick=()=>switchView(false,'Canvas');
+$('threeMode').onclick=()=>enableThree('Three.js · WebGL');
+glCanvas.addEventListener('webglcontextlost',()=>switchView(false,'WebGL context lost — Canvas'));
+$('wire').onchange=$('light').oninput=draw;
+function renderGPU(){
+  const {w,h,s,F,U}=cam, T=THREE, used=new Set(); let reach=1;
+  function mesh(id,p,vertices,color,version){
+    used.add(id); let entry=cache.get(id);
+    if(entry && entry.version!==version){remove(entry);cache.delete(id);entry=null}
+    if(!entry){
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices(),3));g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();
+      const m=new T.MeshLambertMaterial({side:T.DoubleSide,color:new T.Color().setRGB(...color.map(v=>v/255),T.SRGBColorSpace)});
+      const object=new T.Mesh(g,m);scene.add(object);entry={object,version,part:p};cache.set(id,entry);
+    }
+    const o=entry.object; o.visible=p.visible; o.position.fromArray(p.t); o.material.wireframe=$('wire').checked;
+    const cuts=boxes.filter(b=>b.kind==='cut'&&b.partId===p.id);
+    const signature=JSON.stringify(cuts);
+    if(entry.cuts!==signature){
+      entry.cuts=signature;entry.cutBoxes=cuts;
+      const conditions=cuts.map(b=>'if(all(lessThanEqual(abs(reviewPos-vec3('+b.center.map(n=>Number(n).toExponential(8)).join(',')+')),vec3('+b.size.map(n=>(n/2).toExponential(8)).join(',')+')))) discard;').join('\n');
+      o.material.customProgramCacheKey=()=>conditions;
+      o.material.onBeforeCompile=shader=>{
+        shader.vertexShader='varying vec3 reviewPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nreviewPos=position;');
+        shader.fragmentShader='varying vec3 reviewPos;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+conditions);
+      };o.material.needsUpdate=true;
+    }
+    const b=o.geometry.boundingSphere; reach=Math.max(reach,Math.abs(dot([b.center.x,b.center.y,b.center.z].map((v,k)=>v+p.t[k]-origin[k]),F))+b.radius);
+  }
+  function remove(e){scene.remove(e.object);e.object.geometry.dispose();e.object.material.dispose()}
+  for(const p of model) mesh(p,p,()=>p.a,p.color,p.a);
+  for(const b of boxes) if(b.kind==='add')mesh(b,part(b.partId),()=>cube(b),[95,242,186],JSON.stringify([b.center,b.size]));
+  for(const [id,e] of cache)if(!used.has(id)){remove(e);cache.delete(id)}
+  camera.left=-w/(2*s);camera.right=-camera.left;camera.top=h/(2*s);camera.bottom=-camera.top;
+  camera.near=.01;camera.far=4*reach+2;camera.up.fromArray(U);camera.position.fromArray(origin.map((v,k)=>v+F[k]*(2*reach+1)));camera.lookAt(...origin);camera.updateProjectionMatrix();
+  keyLight.position.fromArray(F.map((v,k)=>v+.65*U[k]));keyLight.intensity=Number($('light').value);
+  if(glCanvas.width!==w||glCanvas.height!==h)gpu.setSize(w,h,false);gpu.render(scene,camera);
+}
+
+function render(forPick=false){const rect=cv.getBoundingClientRect();if(!rect.width||!rect.height)return;let d=Math.min(devicePixelRatio||1,1.5,1200/Math.max(rect.width,rect.height)),w=Math.max(1,Math.round(rect.width*d)),h=Math.max(1,Math.round(rect.height*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),R=[-sy,cy,0],U=[-cy*sp,-sy*sp,cp],F=[cy*cp,sy*cp,sp],s=Math.min(w,h)*.44*zoom/radius;cam={R,U,F,s,w,h};
+ if(usingGPU){try{renderGPU();ctx.clearRect(0,0,w,h);if(!forPick){overlay();markers();return}}catch(err){switchView(false,'Three.js unavailable — Canvas: {0}',()=>errorText(err.message))}}
+ // Only Canvas display and explicit surface picks need pixel buffers.
+ if(!img||img.width!==w||img.height!==h){img=ctx.createImageData(w,h);depth=new Float64Array(w*h);owner=new Int32Array(w*h)}if(forPick&&(!pickNormal||pickNormal.length!==w*h*3))pickNormal=new Float32Array(w*h*3);depth.fill(-Infinity);owner.fill(-1);img.data.fill(0);
+ const meshes=model.map((p,pi)=>({p,pi,a:p.a,color:p.color}));for(const b of boxes)if(b.kind==='add'){const pi=model.findIndex(p=>p.id===b.partId);meshes.push({p:model[pi],pi,a:cube(b),color:[95,242,186]})}meshes.forEach(({p,pi,a,color})=>{if(!p.visible)return;const cuts=boxes.filter(b=>b.kind==='cut'&&b.partId===p.id),X=[0,0,0],Y=[0,0,0],Z=[0,0,0];for(let j=0;j<a.length;j+=9){for(let k=0;k<3;k++){let n=j+3*k,x=a[n]+p.t[0]-origin[0],y=a[n+1]+p.t[1]-origin[1],z=a[n+2]+p.t[2]-origin[2];X[k]=w/2+s*(R[0]*x+R[1]*y);Y[k]=h/2-s*(U[0]*x+U[1]*y+U[2]*z);Z[k]=F[0]*x+F[1]*y+F[2]*z}const dx=X[1]-X[0],dy=Y[1]-Y[0],ex=X[2]-X[0],ey=Y[2]-Y[0],det=dx*ey-ex*dy;if(!det)continue;let tnx=0,tny=0,tnz=1;if(forPick){const ax=a[j],ay=a[j+1],az=a[j+2],ux=a[j+3]-ax,uy=a[j+4]-ay,uz=a[j+5]-az,vx=a[j+6]-ax,vy=a[j+7]-ay,vz=a[j+8]-az;tnx=uy*vz-uz*vy;tny=uz*vx-ux*vz;tnz=ux*vy-uy*vx;const tnl=Math.hypot(tnx,tny,tnz);if(tnl>1e-12){tnx/=tnl;tny/=tnl;tnz/=tnl}else{tnx=0;tny=0;tnz=1}}const x0=Math.max(0,Math.ceil(Math.min(...X)-.5)),x1=Math.min(w-1,Math.floor(Math.max(...X)-.5)),y0=Math.max(0,Math.ceil(Math.min(...Y)-.5)),y1=Math.min(h-1,Math.floor(Math.max(...Y)-.5));let dz=Z[1]-Z[0],ez=Z[2]-Z[0],gx=(ey*dz-dy*ez)/det,gy=(dx*ez-ex*dz)/det;const nx=-gx*s,ny=gy*s,light=.44+.56*Math.max(0,(-.28*nx+.49*ny+.82)/Math.hypot(nx,ny,1)),red=color[0]*light,green=color[1]*light,blue=color[2]*light;
+ for(let y=y0;y<=y1;y++){let yy=y+.5-Y[0];for(let x=x0;x<=x1;x++){let xx=x+.5-X[0],u=(xx*ey-yy*ex)/det,v=(dx*yy-dy*xx)/det;if(u<0||v<0||u+v>1)continue;let i=y*w+x,z=Z[0]+u*dz+v*ez;if(z<=depth[i])continue;if(cuts.length){const sx=(x+.5-w/2)/s,sy=(h/2-y-.5)/s;if(cuts.some(b=>b.center.every((c,k)=>Math.abs(origin[k]-p.t[k]+R[k]*sx+U[k]*sy+F[k]*z-c)<=b.size[k]/2)))continue}depth[i]=z;owner[i]=pi;if(forPick){const ni=3*i;pickNormal[ni]=tnx;pickNormal[ni+1]=tny;pickNormal[ni+2]=tnz}let q=4*i;img.data[q]=red;img.data[q+1]=green;img.data[q+2]=blue;img.data[q+3]=255}}}});if(!usingGPU)ctx.putImageData(img,0,0);overlay();markers()}
+const inCut=(xyz,b)=>b.center.every((c,k)=>Math.abs(xyz[k]-c)<=b.size[k]/2);
+let markerRay;const markerHits=[],pinButtons=new Map();
+function occluded(point){
+ // Trace from the exact anchor toward the orthographic camera; exclude self hits.
+ markerRay??=new THREE.Raycaster();markerRay.ray.origin.fromArray(point);markerRay.ray.direction.fromArray(cam.F);markerRay.near=radius*1e-6;
+ for(const {object,part:p,cutBoxes} of cache.values()){
+  if(!object.visible)continue;markerHits.length=0;object.raycast(markerRay,markerHits);
+  for(const hit of markerHits)if(!cutBoxes.length||!cutBoxes.some(b=>inCut(hit.point.toArray().map((v,k)=>v-p.t[k]),b)))return true;
+ }return false;
+}
+function markers(){drawAxes();const box=$('pins'),seen=new Set(),{R,U,F,s,w,h}=cam;
+ for(const n of notes){if(!part(n.partId).visible||boxes.some(b=>b.kind==='cut'&&b.partId===n.partId&&inCut(n.xyz,b)))continue;
+  const point=world(n),v=point.map((a,k)=>a-origin[k]),x=w/2+s*dot(v,R),y=h/2-s*dot(v,U);
+  if(x<0||y<0||x>=w||y>=h)continue;
+  if(usingGPU?occluded(point):depth[Math.floor(y)*w+Math.floor(x)]>dot(v,F)+Math.max(radius*1e-5,1.5/s))continue;
+  seen.add(n.id);let b=pinButtons.get(n.id);if(!b){b=button(n.id,()=>select(n.id));b.dataset.noteId=n.id;pinButtons.set(n.id,b);box.append(b)}
+  b.className='pin'+(selected===n.id?' sel':'');b.style.left=x/w*100+'%';b.style.top=y/h*100+'%';b.title=n.note||tr('查看批注');b.setAttribute('aria-label',n.note?tr('批注 #{0}：{1}',n.id,n.note):tr('批注 #{0}',n.id));
+ }for(const [id,b] of pinButtons)if(!seen.has(id)){b.remove();pinButtons.delete(id)}
+}
+function button(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;return b}
+function panels(){tools();const list=$('parts');list.replaceChildren();for(const p of model){const row=document.createElement('div'),i=document.createElement('i'),name=document.createElement('span'),vis=button(tr(p.visible?'隐藏':'显示'),()=>{checkpoint();p.visible=!p.visible;panels();draw()}),solo=button(tr('独显'),()=>{checkpoint();model.forEach(q=>q.visible=q===p);panels();draw()});row.className='part row';i.style.background=`rgb(${p.color.join(' ')})`;name.textContent=p.name;vis.setAttribute('aria-label',`${vis.textContent} · ${p.name}`);vis.title=vis.getAttribute('aria-label');solo.setAttribute('aria-label',`${solo.textContent} · ${p.name}`);solo.title=solo.getAttribute('aria-label');row.append(i,name,vis,solo);list.append(row)}notePanel()}
+function notePanel(){const list=$('notes');list.replaceChildren();if(!notes.length){list.textContent=tr('尚无批注，点击模型表面开始。');list.className='meta'}else list.className='';for(const n of notes){let b=button('#'+n.id+' · '+(n.note.slice(0,42)||tr('未填写')),()=>select(n.id));b.className='note'+(selected===n.id?' active':'');list.append(b)}const n=notes.find(n=>n.id===selected);$('editor').hidden=!n;if(n){$('coords').textContent=`#${n.id} · ${model.find(p=>p.id===n.partId).name} ｜ ${world(n).map(v=>v.toFixed(2)).join(', ')} mm`;$('text').value=n.note}$('prev').disabled=$('next').disabled=!notes.length}
+function select(id){selected=id;const n=notes.find(q=>q.id===id);if(n&&!part(n.partId).visible){checkpoint();part(n.partId).visible=true}panels();draw()}
+function step(d){if(notes.length)select(notes[(notes.findIndex(n=>n.id===selected)+d+notes.length)%notes.length].id)}$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+const noteText=$('text');let composition=null;
+noteText.addEventListener('compositionstart',()=>{composition={note:notes.find(n=>n.id===selected),started:false}});
+function updateNote(){
+ const i=notes.findIndex(n=>n.id===selected),n=notes[i];if(!n||n.note===noteText.value)return;
+ if(!composition||composition.note!==n||!composition.started)checkpoint();
+ if(composition?.note===n)composition.started=true;
+ n.note=noteText.value;dirty=true;
+ const row=$('notes').children[i],label='#'+n.id+' · '+(n.note.slice(0,42)||tr('未填写'));
+ if(row.textContent!==label)row.textContent=label;
+ const pin=$('pins').querySelector(`[data-note-id="${n.id}"]`);if(pin){pin.title=n.note||tr('查看批注');pin.setAttribute('aria-label',n.note?tr('批注 #{0}：{1}',n.id,n.note):tr('批注 #{0}',n.id))}
+}
+noteText.oninput=updateNote;noteText.addEventListener('compositionend',()=>{if(composition?.note===notes.find(n=>n.id===selected))updateNote();composition=null});
+$('del').onclick=()=>{checkpoint();notes=notes.filter(n=>n.id!==selected);dirty=true;select(notes.at(-1)?.id||0)};
+function normVec(v){if(!vec(v))return null;const l=Math.hypot(v[0],v[1],v[2]);return l>1e-12?[v[0]/l,v[1]/l,v[2]/l]:null}
+function orientNormal(n){const u=normVec(n)||[0,0,1];return cam&&dot(u,cam.F)<0?[-u[0],-u[1],-u[2]]:u}
+function pick(e){if(usingGPU&&modelTris>32000){render(false);const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;const ndcX=((e.clientX-r.left)/r.width)*2-1,ndcY=-((e.clientY-r.top)/r.height)*2+1;markerRay??=new THREE.Raycaster();markerRay.near=0;markerRay.setFromCamera({x:ndcX,y:ndcY},camera);let best=null;for(const {object,part:p,cutBoxes} of cache.values()){if(!object.visible)continue;markerHits.length=0;object.raycast(markerRay,markerHits);for(const hit of markerHits){const local=hit.point.toArray().map((v,k)=>v-p.t[k]);if(cutBoxes?.length&&cutBoxes.some(b=>inCut(local,b)))continue;if(!best||hit.distance<best.distance){const fn=hit.face?.normal;best={distance:hit.distance,partId:p.id,xyz:local,normal:orientNormal(fn?[fn.x,fn.y,fn.z]:cam.F)}}}}return best?{partId:best.partId,xyz:best.xyz,normal:best.normal}:undefined}render(true);let r=cv.getBoundingClientRect(),{w,h,s,R,U,F}=cam,x=Math.floor((e.clientX-r.left)*w/r.width),y=Math.floor((e.clientY-r.top)*h/r.height);if(x<0||x>=w||y<0||y>=h)return;let i=y*w+x,p=model[owner[i]];if(!p)return;/* Orthographic ray through the sampled pixel center; depth stores the nearest triangle intersection. */let xyz=origin.map((v,k)=>v+R[k]*(x+.5-w/2)/s+U[k]*(h/2-y-.5)/s+F[k]*depth[i]);const ni=3*i,normal=orientNormal(pickNormal?[pickNormal[ni],pickNormal[ni+1],pickNormal[ni+2]]:F);return {partId:p.id,xyz:xyz.map((v,i)=>v-p.t[i]),normal}}
+function scale(f){zoom=clamp(zoom*f,.12,20);draw()}cv.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-clamp(e.deltaY,-200,200)*.002))},{passive:false});$('minus').onclick=()=>scale(.8);$('plus').onclick=()=>scale(1.25);$('fit').onclick=home;$('all').onclick=()=>{checkpoint();model.forEach(p=>p.visible=true);panels();draw()};
+$('save').onclick=()=>{if(!model.length)return;let data={schema:'cad-review/2',filename,modelKey:key,units:'mm',space:'assembled-before-review-translation',...state(),view:{origin,yaw,pitch,zoom}} ,url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download=filename+'.review.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);dirty=false;say('已导出完整审阅 JSON')};
+let boxes=[],measures=[],arrows=[],arrowSerial=1,selectedArrow=0,arrowPickTarget=false,first=null,target,boxIndex=-1,past=[],future=[],drag=null,base=[0,0,0];
+const arrowNormals=new Map();
+const part=id=>model.find(p=>p.id===id),world=n=>n.xyz.map((v,i)=>v+part(n.partId).t[i]),fmt=a=>a.map(v=>Number(v.toFixed(3))).join(' / ');
+const measurePts=m=>Array.isArray(m)?m:m.points,measureTarget=m=>(!Array.isArray(m)&&typeof m.targetDistance==='number'&&Number.isFinite(m.targetDistance)&&m.targetDistance>=0)?m.targetDistance:null;
+const dist=m=>{const pts=measurePts(m);return Math.hypot(...world(pts[0]).map((x,i)=>x-world(pts[1])[i]))};
+function state(){return {parts:model.map(p=>({partId:p.id,translation:p.t,visible:p.visible})),annotations:notes,boxes,measurements:measures.map(m=>{const points=measurePts(m),td=measureTarget(m),out={points,distance:dist(m)};if(td!==null)out.targetDistance=td;return out}),arrows:arrows.map(a=>({id:a.id,partId:a.partId,xyz:a.xyz.slice(),direction:a.direction.slice(),distance:a.distance,note:a.note})),targetId:target.id,selected,boxIndex,selectedArrow}}
+function buttons(){ $('undo').disabled=!past.length;$('redo').disabled=!future.length }
+function checkpoint(){past.push(JSON.stringify(state()));if(past.length>80)past.shift();future=[];dirty=true;buttons()}
+function apply(st){for(const q of st.parts){let p=part(q.partId);p.t=q.translation;p.visible=q.visible}notes=st.annotations;boxes=st.boxes;measures=st.measurements.map(m=>({points:m.points,targetDistance:measureTarget(m)}));arrows=(st.arrows||[]).map(a=>({id:a.id,partId:a.partId,xyz:a.xyz.slice(),direction:normVec(a.direction)||[0,0,1],distance:a.distance,note:a.note}));target=part(st.targetId)||model[0];selected=st.selected;boxIndex=st.boxIndex;selectedArrow=arrows.some(a=>a.id===st.selectedArrow)?st.selectedArrow:(arrows[0]?.id||0);arrowPickTarget=false;first=null;serial=notes.reduce((k,n)=>Math.max(k,n.id+1),1);arrowSerial=arrows.reduce((k,a)=>Math.max(k,a.id+1),1);panels();draw()}
+function historyStep(from,to){if(!from.length||drag||axisDrag)return;to.push(JSON.stringify(state()));apply(JSON.parse(from.pop()));dirty=true;buttons()}
+$('undo').onclick=()=>historyStep(past,future);$('redo').onclick=()=>historyStep(future,past);
+const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+function restore(data){let old=data.schema==='cad-review/1';if((!old&&data.schema!=='cad-review/2')||data.modelKey!==key||data.filename!==filename||data.units!=='mm'||data.space!==(old?'assembled':'assembled-before-review-translation'))throw Error('审阅与当前模型不匹配');let st=old?{parts:model.map(p=>({partId:p.id,translation:[0,0,0],visible:true})),targetId:model[0].id,annotations:data.annotations,boxes:[],measurements:[],arrows:[],boxIndex:-1,selected:0,selectedArrow:0}:data;let point=n=>n&&part(n.partId)&&vec(n.xyz),ids=new Set(),arrowIds=new Set(),rawArrows=st.arrows===undefined?[]:st.arrows;if(!Array.isArray(st.parts)||st.parts.length!==model.length||!st.parts.every(q=>part(q.partId)&&vec(q.translation)&&typeof q.visible==='boolean')||new Set(st.parts.map(q=>q.partId)).size!==model.length||!Array.isArray(st.annotations)||!st.annotations.every(n=>point(n)&&typeof n.note==='string'&&Number.isSafeInteger(n.id)&&n.id>0&&n.id<Number.MAX_SAFE_INTEGER&&!ids.has(n.id)&&ids.add(n.id))||!Array.isArray(st.boxes)||!st.boxes.every(b=>part(b.partId)&&['cut','add'].includes(b.kind)&&vec(b.center)&&vec(b.size)&&b.size.every(v=>v>0))||!Array.isArray(st.measurements)||!st.measurements.every(m=>Array.isArray(m.points)&&m.points.length===2&&m.points.every(point)&&(m.targetDistance===undefined||(typeof m.targetDistance==='number'&&Number.isFinite(m.targetDistance)&&m.targetDistance>=0)))||!Array.isArray(rawArrows)||!rawArrows.every(a=>a&&point(a)&&vec(a.direction)&&Math.abs(Math.hypot(...a.direction)-1)<=1e-3&&typeof a.distance==='number'&&Number.isFinite(a.distance)&&a.distance>0&&typeof a.note==='string'&&Number.isSafeInteger(a.id)&&a.id>0&&a.id<Number.MAX_SAFE_INTEGER&&!arrowIds.has(a.id)&&arrowIds.add(a.id)))throw Error('审阅参数无效');const v=data.view;if(!old&&(!v||!vec(v.origin)||![v.yaw,v.pitch,v.zoom].every(Number.isFinite)||v.zoom<.12||v.zoom>20))throw Error('视图参数无效');if(old)st.selected=st.annotations[0]?.id||0;arrowNormals.clear();apply({...st,arrows:rawArrows});if(!old){({origin,yaw,pitch,zoom}=v)}past=[];future=[];buttons();dirty=false;say('已恢复审阅')}
+for(const group of ['delta','center','size','solidOffset','solidCenter','solidSize'])for(const axis of 'XYZ'){const label=document.createElement('label'),input=document.createElement('input');input.type='number';input.step='any';input.value=0;input.id=group+axis;label.append(axis,input);$(group).append(label)}
+const readVec=g=>Array.from('XYZ',a=>$(g+a).valueAsNumber),setVec=(g,v)=>Array.from('XYZ',(a,i)=>$(g+a).value=v[i]);
+function tools(){buttons();$('target').replaceChildren(...model.map((p,i)=>new Option(p.name+' · '+p.id,i,false,p===target)));dims();$('boxList').replaceChildren();boxes.forEach((b,i)=>{if(b.partId===target.id)$('boxList').add(new Option('#'+(i+1)+' · '+tr(b.kind==='cut'?'切除':'加料'),i,false,i===boxIndex))});boxIndex=$('boxList').value===''?-1:+$('boxList').value;boxForm();arrowForm();measureLabels()}
+function formatMeasureSummary(m,i){const actual=dist(m),td=measureTarget(m);let text=`${tr('测距')} ${i+1} · ${actual.toFixed(3)} mm`;if(td!==null){const d=td-actual;text+=` → ${tr('目标')} ${td.toFixed(3)} mm (${d>=0?'+':''}${d.toFixed(3)})`}return text}
+function measureLabels(){
+ const box=$('measureList');box.replaceChildren();
+ measures.forEach((m,i)=>{
+  const item=document.createElement('div');item.className='measure-item';
+  const head=document.createElement('div');head.className='row';
+  const summary=document.createElement('span');summary.textContent=formatMeasureSummary(m,i);
+  const del=document.createElement('button');del.type='button';del.textContent='×';del.title=tr('删除测距');del.setAttribute('aria-label',`${tr('删除测距')} ${i+1}`);
+  del.onclick=()=>{checkpoint();measures.splice(i,1);measureLabels();draw()};
+  const sp=document.createElement('span');sp.className='spacer';
+  head.append(summary,sp,del);
+  const ctrl=document.createElement('div');ctrl.className='row measure-target';
+  const lbl=document.createElement('label'),inp=document.createElement('input');
+  const inpId='measureTarget-'+i;
+  lbl.htmlFor=inpId;lbl.textContent=tr('目标值 (mm)');
+  inp.id=inpId;inp.type='number';inp.step='any';inp.min='0';inp.placeholder=tr('可选');inp.dataset.measureIndex=String(i);
+  const td=measureTarget(m);inp.value=td!==null?String(td):'';
+  let armed=false;
+  inp.onfocus=()=>{armed=true};
+  inp.oninput=()=>{
+   const raw=inp.value.trim();
+   if(raw===''){
+    if(measureTarget(measures[i])!==null){if(armed){checkpoint();armed=false}measures[i]={points:measurePts(measures[i]),targetDistance:null};dirty=true;summary.textContent=formatMeasureSummary(measures[i],i);draw()}
+    return;
+   }
+   const v=inp.valueAsNumber;
+   if(!Number.isFinite(v)||v<0)return;
+   if(measureTarget(measures[i])!==v){if(armed){checkpoint();armed=false}measures[i]={points:measurePts(measures[i]),targetDistance:v};dirty=true;summary.textContent=formatMeasureSummary(measures[i],i);draw()}
+  };
+  inp.onchange=()=>{
+   const raw=inp.value.trim();
+   if(raw===''){if(measureTarget(measures[i])!==null){if(armed){checkpoint();armed=false}measures[i]={points:measurePts(measures[i]),targetDistance:null};dirty=true;summary.textContent=formatMeasureSummary(measures[i],i);draw()}say('已清除测距目标值');return}
+   const v=inp.valueAsNumber;
+   if(!Number.isFinite(v)||v<0){say('目标距离须为非负有限数');const cur=measureTarget(measures[i]);inp.value=cur!==null?String(cur):'';return}
+   if(measureTarget(measures[i])!==v){if(armed){checkpoint();armed=false}measures[i]={points:measurePts(measures[i]),targetDistance:v};dirty=true}
+   summary.textContent=formatMeasureSummary(measures[i],i);draw();say('已更新测距目标值：{0} mm',v.toFixed(2));
+  };
+  ctrl.append(lbl,inp);item.append(head,ctrl);box.append(item);
+ });
+}
+function arrowForm(){
+ const list=$('arrowList'),empty=$('arrowEmpty'),edit=$('arrowEdit');
+ empty.hidden=arrows.length>0;list.hidden=!arrows.length;
+ list.replaceChildren(...arrows.map(a=>new Option(`#${a.id} · ${part(a.partId)?.name||a.partId} · ${a.distance.toFixed(2)} mm`,String(a.id),false,a.id===selectedArrow)));
+ if(arrows.length&&!arrows.some(a=>a.id===selectedArrow))selectedArrow=arrows[0].id;
+ const a=arrows.find(q=>q.id===selectedArrow);
+ edit.hidden=!a;
+ const aimBtn=$('arrowAim');
+ aimBtn.setAttribute('aria-pressed',String(arrowPickTarget));
+ aimBtn.textContent=tr(arrowPickTarget?'取消第二点指向':'拾取第二点指向');
+ if(!a)return;
+ $('arrowMeta').textContent=`#${a.id} · ${part(a.partId)?.name||a.partId} ｜ ${world(a).map(v=>v.toFixed(2)).join(', ')} mm ｜ ${tr('方向')} (${a.direction.map(v=>v.toFixed(2)).join(', ')})`;
+ const baseN=arrowNormals.get(a.id);
+ for(const btn of $('arrowDirs').querySelectorAll('button[data-dir]')){
+  const key=btn.dataset.dir;let matched=false;
+  if(key==='+N')matched=!!baseN&&dot(a.direction,baseN)>.999;
+  else if(key==='-N')matched=!!baseN&&dot(a.direction,baseN)<-.999;
+  else{const v=key.split(',').map(Number);matched=dot(a.direction,v)>.999}
+  btn.setAttribute('aria-pressed',String(matched));
+ }
+ if(document.activeElement!==$('arrowDist'))$('arrowDist').value=String(a.distance);
+ if(document.activeElement!==$('arrowNote'))$('arrowNote').value=a.note;
+}
+function dims(){if(target)$('dims').textContent=tr('原网格包围盒 X / Y / Z（mm）')+'\n'+fmt(target.hi.map((v,i)=>v-target.lo[i]))+'\n'+tr('累计位移：')+target.t.join(' / ')}
+function boxForm(){let b=boxes[boxIndex];$('boxEdit').hidden=!b;if(b){setVec('center',b.center);setVec('size',b.size)}}
+$('target').onchange=e=>{target=model[+e.target.value];tools();draw()};$('boxList').onchange=e=>{boxIndex=+e.target.value;boxForm();draw()};$('applyMove').onclick=()=>{const d=readVec('delta'),t=target.t.map((x,i)=>x+d[i]);if(!vec(t))return say('请输入有效的三轴位移');checkpoint();target.t=t;panels();draw();say('已应用位移：{0} mm',d.join(' / '))};$('applyBox').onclick=()=>{const center=readVec('center'),size=readVec('size');if(!vec(center)||!vec(size)||size.some(x=>x<=0))return say('中心须为有限数，尺寸必须大于零');checkpoint();Object.assign(boxes[boxIndex],{center,size});tools();draw()};$('removeBox').onclick=()=>{checkpoint();boxes.splice(boxIndex,1);boxIndex=-1;tools();draw()};$('mode').onchange=()=>{$('pins').classList.toggle('pass',$('mode').value!=='pin');first=null;arrowPickTarget=false;if(['cut','add'].includes($('mode').value))$('geom').open=true;if($('mode').value==='arrow')$('arrowPanel').open=true;arrowForm();say($('mode').selectedOptions[0].text);draw()};
+$('arrowList').onchange=e=>{selectedArrow=+e.target.value;arrowPickTarget=false;arrowForm();draw()};
+$('arrowDirs').onclick=e=>{
+ const btn=e.target.closest('button[data-dir]');if(!btn)return;
+ const a=arrows.find(q=>q.id===selectedArrow);if(!a)return;
+ const k=btn.dataset.dir;let d;
+ if(k==='+N'||k==='-N'){const baseN=arrowNormals.get(a.id)||a.direction;const sign=k==='+N'?1:-1;d=baseN.map(v=>v*sign)}
+ else d=k.split(',').map(Number);
+ const u=normVec(d);if(!u)return;
+ checkpoint();a.direction=u;arrowPickTarget=false;arrowForm();draw();say('已更新方向箭头方向');
+};
+$('arrowAim').onclick=()=>{
+ const a=arrows.find(q=>q.id===selectedArrow);if(!a)return;
+ arrowPickTarget=!arrowPickTarget;
+ if(arrowPickTarget&&$('mode').value!=='arrow'){$('mode').value='arrow';$('pins').classList.toggle('pass',true)}
+ arrowForm();draw();say(arrowPickTarget?'请点击模型表面作为箭头指向目标':'就绪');
+};
+let arrowDistArmed=0,arrowComposition=null;
+$('arrowDist').onfocus=()=>{arrowDistArmed=selectedArrow};
+$('arrowDist').oninput=()=>{
+ const a=arrows.find(q=>q.id===selectedArrow);if(!a)return;
+ const v=$('arrowDist').valueAsNumber;if(!Number.isFinite(v)||v<=0||a.distance===v)return;
+ if(arrowDistArmed===a.id){checkpoint();arrowDistArmed=0}
+ a.distance=v;dirty=true;
+ const opt=Array.from($('arrowList').options).find(o=>+o.value===a.id);
+ if(opt)opt.textContent=`#${a.id} · ${part(a.partId)?.name||a.partId} · ${a.distance.toFixed(2)} mm`;
+ draw();
+};
+$('arrowDist').onchange=()=>{
+ const a=arrows.find(q=>q.id===selectedArrow);if(!a)return;
+ const v=$('arrowDist').valueAsNumber;
+ if(!Number.isFinite(v)||v<=0){say('方向箭头距离必须大于零');$('arrowDist').value=String(a.distance);return}
+ arrowDistArmed=0;arrowForm();draw();
+};
+const arrowNoteEl=$('arrowNote');
+arrowNoteEl.addEventListener('compositionstart',()=>{arrowComposition={arrow:arrows.find(q=>q.id===selectedArrow),started:false}});
+function updateArrowNote(){
+ const a=arrows.find(q=>q.id===selectedArrow);if(!a||a.note===arrowNoteEl.value)return;
+ if(!arrowComposition||arrowComposition.arrow!==a||!arrowComposition.started)checkpoint();
+ if(arrowComposition?.arrow===a)arrowComposition.started=true;
+ a.note=arrowNoteEl.value;dirty=true;
+}
+arrowNoteEl.oninput=updateArrowNote;
+arrowNoteEl.addEventListener('compositionend',()=>{if(arrowComposition?.arrow===arrows.find(q=>q.id===selectedArrow))updateArrowNote();arrowComposition=null});
+$('removeArrow').onclick=()=>{
+ const a=arrows.find(q=>q.id===selectedArrow);if(!a)return;
+ checkpoint();arrows=arrows.filter(q=>q.id!==a.id);arrowNormals.delete(a.id);selectedArrow=arrows.at(-1)?.id||0;arrowPickTarget=false;tools();draw();say('已删除方向箭头');
+};
+function corners(b){return Array.from({length:8},(_,i)=>b.center.map((x,k)=>x+((i>>k&1)-.5)*b.size[k]))}
+function cube(b){let v=corners(b);return [0,1,3,0,3,2,4,6,7,4,7,5,0,4,5,0,5,1,2,3,7,2,7,6,0,2,6,0,6,4,1,5,7,1,7,3].flatMap(i=>v[i])}
+function screen(n){let v=world(n).map((x,k)=>x-origin[k]);return [cam.w/2+cam.s*dot(v,cam.R),cam.h/2-cam.s*dot(v,cam.U)]}
+function drawToolWireframe(partId,op,shape,center,size){
+  ctx.strokeStyle=op==='cut'?'#ff9a79':'#9affca';
+  ctx.fillStyle=ctx.strokeStyle;
+  ctx.beginPath();
+  if(shape==='cylinder'){
+    const N=48,rx=size[0]/2,ry=size[1]/2,hz=size[2]/2;
+    const bot=[],top=[];
+    for(let i=0;i<N;i++){
+      const a=i*Math.PI*2/N,x=center[0]+rx*Math.cos(a),y=center[1]+ry*Math.sin(a);
+      bot.push(screen({partId,xyz:[x,y,center[2]-hz]}));
+      top.push(screen({partId,xyz:[x,y,center[2]+hz]}));
+    }
+    for(const ring of [bot,top]){
+      ctx.moveTo(...ring[0]);
+      for(let i=1;i<N;i++)ctx.lineTo(...ring[i]);
+      ctx.closePath();
+    }
+    for(let i=0;i<N;i+=6){ctx.moveTo(...bot[i]);ctx.lineTo(...top[i])}
+  }else{
+    const pts=corners({center,size}).map(xyz=>screen({partId,xyz}));
+    for(let j=0;j<8;j++)for(const bit of [1,2,4])if(!(j&bit)){ctx.moveTo(...pts[j]);ctx.lineTo(...pts[j|bit])}
+  }
+  ctx.stroke();
+  const c=screen({partId,xyz:center});
+  ctx.beginPath();ctx.arc(c[0],c[1],2.5,0,Math.PI*2);ctx.fill();
+}
+function drawArrows(){
+  if(review||!arrows.length)return;
+  ctx.save();ctx.font='bold 12px sans-serif';ctx.textBaseline='middle';
+  for(const a of arrows){
+    const p=part(a.partId);if(!p?.visible)continue;
+    const sel=a.id===selectedArrow;
+    const tipXyz=a.xyz.map((v,i)=>v+a.direction[i]*a.distance);
+    const [x0,y0]=screen({partId:a.partId,xyz:a.xyz}),[x1,y1]=screen({partId:a.partId,xyz:tipXyz});
+    const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy),color=sel?'#a1ebce':'#51dc88';
+    ctx.beginPath();ctx.arc(x0,y0,sel?4.5:3.5,0,Math.PI*2);ctx.fillStyle='#101719';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();
+    if(len>=6){
+      const ux=dx/len,uy=dy/len,head=Math.min(13,Math.max(8,len*.35)),hw=head*.42,bx=x1-ux*head,by=y1-uy*head;
+      ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(bx,by);ctx.strokeStyle='#101719';ctx.lineWidth=sel?5.5:4.5;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=sel?3:2.2;ctx.stroke();
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(bx-uy*hw,by+ux*hw);ctx.lineTo(bx+uy*hw,by-ux*hw);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#101719';ctx.lineWidth=1.5;ctx.stroke();
+    }else{
+      ctx.beginPath();ctx.arc(x1,y1,sel?7:5.5,0,Math.PI*2);ctx.strokeStyle='#101719';ctx.lineWidth=3.5;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+    }
+    const label=`#${a.id} · ${a.distance.toFixed(2)} mm`,lx=(x0+x1)/2+6,ly=(y0+y1)/2-8;
+    ctx.lineWidth=3.5;ctx.strokeStyle='#101719';ctx.strokeText(label,lx,ly);ctx.fillStyle=color;ctx.fillText(label,lx,ly);
+  }
+  ctx.restore();
+}
+function overlay(){ctx.save();ctx.lineWidth=1.5;for(const [i,b] of boxes.entries()){if(!part(b.partId).visible||i!==boxIndex)continue;let pts=corners(b).map(xyz=>screen({partId:b.partId,xyz}));ctx.strokeStyle=b.kind==='cut'?'#ff9a79':'#9affca';ctx.beginPath();for(let j=0;j<8;j++)for(let bit of [1,2,4])if(!(j&bit)){ctx.moveTo(...pts[j]);ctx.lineTo(...pts[j|bit])}ctx.stroke()}if(review&&target?.visible&&$('solidPreview').checked&&vec(target.center)&&vec(target.size)&&target.size.every(v=>v>0)){drawToolWireframe(target.id,$('solidOp').value,$('solidShape').value,target.center,target.size)}drawArrows();ctx.fillStyle=ctx.strokeStyle='#ffe690';ctx.font='bold 13px sans-serif';for(const m of [...measures,...(first?[{points:[first],targetDistance:null}]:[])]){const mpts=measurePts(m);if(mpts.some(n=>!part(n.partId).visible))continue;let pts=mpts.map(screen);for(const [x,y] of pts){ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}if(pts.length===2){ctx.beginPath();ctx.moveTo(...pts[0]);ctx.lineTo(...pts[1]);ctx.stroke();const actual=dist(m),td=measureTarget(m),label=td!==null?`${actual.toFixed(2)} mm → ${td.toFixed(2)} mm`:`${actual.toFixed(2)} mm`,mx=(pts[0][0]+pts[1][0])/2,my=(pts[0][1]+pts[1][1])/2-5;ctx.save();ctx.lineWidth=3;ctx.strokeStyle='#101719';ctx.strokeText(label,mx,my);ctx.fillText(label,mx,my);ctx.restore()}}ctx.restore()}
+function action(n,mode){if(!n)return say('请点击可见的模型表面');target=part(n.partId);if(mode==='pin'){checkpoint();notes.push({partId:n.partId,xyz:n.xyz,id:serial,note:''});select(serial++);if(compact.matches)drawer(true,{focusPanel:false});$('text').focus();say('已添加表面批注')}else if(mode==='measure'){const pt={partId:n.partId,xyz:n.xyz};if(!first){first=pt;say('已选第一点，请点击第二点')}else{checkpoint();measures.push({points:[first,pt],targetDistance:null});first=null;say('已记录两点距离')}}else if(mode==='arrow'){if(arrowPickTarget){const a=arrows.find(q=>q.id===selectedArrow);if(a){const from=world(a),to=world(n),d=to.map((v,i)=>v-from[i]),u=normVec(d);if(!u)return say('第二点不能与起点重合');checkpoint();a.direction=u;arrowPickTarget=false;say('已指向第二点方向')}else arrowPickTarget=false}else{checkpoint();const id=arrowSerial++,dir=normVec(n.normal)||[0,0,1],defaultDist=Math.max(1,Number((Math.max(...target.hi.map((x,i)=>x-target.lo[i]))*.15).toFixed(2)))||5;arrowNormals.set(id,dir.slice());arrows.push({id,partId:n.partId,xyz:n.xyz.slice(),direction:dir,distance:defaultDist,note:''});selectedArrow=id;arrowPickTarget=false;$('arrowPanel').open=true;say('已创建方向箭头，可调整方向与距离')}}else if(mode==='cut'||mode==='add'){checkpoint();let d=Math.max(...target.hi.map((x,i)=>x-target.lo[i]))*.12||1;boxIndex=boxes.push({kind:mode,partId:n.partId,center:n.xyz,size:[d,d,d]})-1;$('geom').open=true;say('已创建预览盒，可调整中心与尺寸')}tools();draw()}
+$('stage').oncontextmenu=e=>e.preventDefault();$('pins').onpointerdown=e=>{if(e.button===2||e.shiftKey){e.preventDefault();cv.onpointerdown(e)}};cv.onpointerdown=e=>{if(drag||![0,2].includes(e.button))return;let mode=e.button===2||e.shiftKey?'pan':$('mode').value,n=mode==='move'?pick(e):null;if(mode==='move'&&!n)return;if(n){target=part(n.partId);tools();draw()}drag={id:e.pointerId,x:e.clientX,y:e.clientY,mode,origin:origin.slice(),t:target.t.slice(),yaw,pitch,moved:false};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(drag?.id!==e.pointerId)return;let g=drag,x=e.clientX-g.x,y=e.clientY-g.y;if(!g.moved&&Math.hypot(x,y)<=4)return;if(!g.moved&&g.mode==='move')checkpoint();g.moved=true;if(['move','pan'].includes(g.mode)){let r=cv.getBoundingClientRect(),d=g.t.map((_,i)=>(cam.R[i]*x*cam.w/r.width-cam.U[i]*y*cam.h/r.height)/cam.s);if(g.mode==='pan')origin=g.origin.map((v,i)=>v-d[i]);else{target.t=g.t.map((v,i)=>v+d[i]);dims()}}else{yaw=g.yaw-x*.009;pitch=clamp(g.pitch+y*.009,-1.56,1.56)}draw()};cv.onpointerup=e=>{if(drag?.id!==e.pointerId)return;let g=drag;drag=null;if(!g.moved&&!['move','pan'].includes(g.mode))action(pick(e),g.mode);else if(g.mode==='move'){panels();say('拖动增量：{0} mm',target.t.map((v,i)=>v-g.t[i]).join(' / '))}};cv.onlostpointercapture=cv.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;panels();draw()}};
+
+const fileModal=$('fileModal'),fileDrop=$('fileDrop');
+fileModal.addEventListener('close',()=>{fileModal.returnValue='';clearModalMsg()});
+function openFileModal(kind){
+ clearModalMsg();
+ $('pickModelLabel').classList.toggle('primary',kind==='model');
+ $('pickReviewLabel').classList.toggle('primary',kind==='review');
+ if(!fileModal.open)fileModal.showModal();
+}
+async function importFile(file,kind,input=null){
+ if(!file){if(input)input.value='';return}
+ if(review){
+  if(input)input.value='';
+  say('请先返回审阅再导入文件');
+  setModalMsg('请先返回审阅再导入文件');
+  return;
+ }
+ const token=++epoch;
+ try{
+  say('正在读取 {0}',file.name);
+  setModalMsg('正在读取 {0}',file.name);
+  let value;
+  if(kind==='model')value=await readModel(file);
+  else{try{value=JSON.parse(await file.text())}catch{throw Error('审阅 JSON 格式无效')}}
+  if(epoch!==token)return;
+  if(dirty&&!confirm(tr('当前审阅有未导出的更改，仍要替换吗？'))){
+   say('已取消替换');
+   setModalMsg('已取消替换');
+   return;
+  }
+  if(kind==='model')setup(value,file.name);else restore(value);
+  clearModalMsg();
+  if(fileModal.open)fileModal.close();
+ }catch(err){
+  if(epoch===token){
+   say('读取失败：{0}',()=>errorText(err.message));
+   setModalMsg('读取失败：{0}',()=>errorText(err.message));
+  }
+ }finally{
+  if(input&&epoch===token)input.value='';
+ }
+}
+for(const [btn,inputId,kind] of [['open','mf','model'],['load','jf','review']]){
+ $(btn).onclick=()=>openFileModal(kind);
+ $(inputId).onchange=e=>{const input=e.currentTarget,file=input.files?.[0];importFile(file,kind,input)};
+}
+$('restoreDemo').onclick=()=>{
+ if(review){say('请先返回审阅再导入文件');setModalMsg('请先返回审阅再导入文件');return}
+ if(dirty&&!confirm(tr('当前审阅有未导出的更改，仍要替换吗？'))){say('已取消替换');setModalMsg('已取消替换');return}
+ clearModalMsg();
+ if(fileModal.open)fileModal.close();
+ setup(DEFAULT,'FormNote Demo');
+ say('已恢复示例模型');
+};
+function bindDropZone(zone){
+ let depth=0;
+ zone.addEventListener('dragenter',e=>{if(!e.dataTransfer||!Array.from(e.dataTransfer.types||[]).includes('Files'))return;e.preventDefault();depth++;zone.classList.add('dragover')});
+ zone.addEventListener('dragover',e=>{if(!e.dataTransfer||!Array.from(e.dataTransfer.types||[]).includes('Files'))return;e.preventDefault();e.dataTransfer.dropEffect='copy';zone.classList.add('dragover')});
+ zone.addEventListener('dragleave',()=>{depth=Math.max(0,depth-1);if(!depth)zone.classList.remove('dragover')});
+ zone.addEventListener('drop',e=>{e.preventDefault();depth=0;zone.classList.remove('dragover');const file=e.dataTransfer?.files?.[0];if(!file)return;importFile(file,/\.json$/i.test(file.name)?'review':'model')});
+}
+bindDropZone(fileDrop);bindDropZone(stage);
+// The editor borrows the viewport, never the review's mutable part records.
+let review=null, solidBusy=false, gesture=null;
+const IDENT_ROT=Object.freeze([1,0,0,0,1,0,0,0,1]);
+function meshCenter(a,lo,hi){
+  if(!lo||!hi){lo=[Infinity,Infinity,Infinity];hi=[-Infinity,-Infinity,-Infinity];for(let i=0;i<a.length;i++){const k=i%3,v=a[i];if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v}}
+  return [(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2];
+}
+function axisRotMatrix(k,angle){
+  const cs=Math.cos(angle),sn=Math.sin(angle);
+  if(k===0)return [1,0,0,0,cs,-sn,0,sn,cs];
+  if(k===1)return [cs,0,sn,0,1,0,-sn,0,cs];
+  return [cs,-sn,0,sn,cs,0,0,0,1];
+}
+function orthonormalizeRot(m){
+  let r0x=m[0],r0y=m[1],r0z=m[2],l0=Math.hypot(r0x,r0y,r0z)||1;r0x/=l0;r0y/=l0;r0z/=l0;
+  const d01=m[3]*r0x+m[4]*r0y+m[5]*r0z;
+  let r1x=m[3]-d01*r0x,r1y=m[4]-d01*r0y,r1z=m[5]-d01*r0z,l1=Math.hypot(r1x,r1y,r1z)||1;r1x/=l1;r1y/=l1;r1z/=l1;
+  let r2x=r0y*r1z-r0z*r1y,r2y=r0z*r1x-r0x*r1z,r2z=r0x*r1y-r0y*r1x,l2=Math.hypot(r2x,r2y,r2z)||1;r2x/=l2;r2y/=l2;r2z/=l2;
+  const out=[r0x,r0y,r0z,r1x,r1y,r1z,r2x,r2y,r2z];
+  return out.every((v,i)=>Math.abs(v-IDENT_ROT[i])<1e-12)?IDENT_ROT.slice():out;
+}
+function composeRotation(k,angle,startRot){
+  const r=axisRotMatrix(k,angle),b=startRot;
+  return orthonormalizeRot([
+    r[0]*b[0]+r[1]*b[3]+r[2]*b[6], r[0]*b[1]+r[1]*b[4]+r[2]*b[7], r[0]*b[2]+r[1]*b[5]+r[2]*b[8],
+    r[3]*b[0]+r[4]*b[3]+r[5]*b[6], r[3]*b[1]+r[4]*b[4]+r[5]*b[7], r[3]*b[2]+r[4]*b[5]+r[5]*b[8],
+    r[6]*b[0]+r[7]*b[3]+r[8]*b[6], r[6]*b[1]+r[7]*b[4]+r[8]*b[7], r[6]*b[2]+r[7]*b[5]+r[8]*b[8]
+  ]);
+}
+function applyRotation(baseMesh,rot,pivot){
+  if(rot.every((v,i)=>v===IDENT_ROT[i]))return baseMesh;
+  const [m0,m1,m2,m3,m4,m5,m6,m7,m8]=rot,[px,py,pz]=pivot;
+  const idX=m0===1&&m1===0&&m2===0,idY=m3===0&&m4===1&&m5===0,idZ=m6===0&&m7===0&&m8===1;
+  const out=new Float32Array(baseMesh.length);
+  for(let n=0;n<baseMesh.length;n+=3){
+    const bx=baseMesh[n],by=baseMesh[n+1],bz=baseMesh[n+2],x=bx-px,y=by-py,z=bz-pz;
+    out[n]=idX?bx:px+m0*x+m1*y+m2*z;
+    out[n+1]=idY?by:py+m3*x+m4*y+m5*z;
+    out[n+2]=idZ?bz:pz+m6*x+m7*y+m8*z;
+  }
+  return out;
+}
+function resetRotationBase(p,mesh,lo,hi){
+  p.baseMesh=mesh;p.rot=IDENT_ROT.slice();p.rotPivot=meshCenter(mesh,lo,hi);p.a=mesh;
+}
+function modified(p){return p.a!==p.original.a || p.t.some((v,i)=>v!==p.original.t[i])}
+function buildVisibilityList(){
+  const list=$('solidParts'),top=list.scrollTop,focused=document.activeElement;
+  const index=list.contains(focused)?Array.from(list.children).indexOf(focused.parentElement):-1;
+  list.replaceChildren(...model.map(p=>{
+    const row=document.createElement('label'),check=document.createElement('input');
+    row.className='part row';check.type='checkbox';check.checked=p.visible;
+    check.onchange=()=>{p.visible=check.checked;draw()};
+    const name=document.createElement('span');name.textContent=p.name;
+    row.append(check,name);return row;
+  }));
+  list.children[index]?.firstElementChild.focus({preventScroll:true});
+  list.scrollTop=top;
+}
+function showEditorParts(all){
+  model.forEach((p,i)=>{p.visible=all||p===target;$('solidParts').children[i].firstChild.checked=p.visible});draw();
+}
+$('solidSolo').onclick=()=>showEditorParts(false);
+$('solidAll').onclick=()=>showEditorParts(true);
+function editPanel(){
+  $('solidTarget').value=model.indexOf(target); setVec('solidOffset',target.t);
+  setVec('solidCenter',target.center);setVec('solidSize',target.size);
+  $('solidUndo').disabled=!target.history.length;$('solidRedo').disabled=!target.redo.length;$('solidReset').disabled=!modified(target);
+}
+// Geometry buffers are replaced, never mutated; translations and lossless rotation state can change during a drag.
+function partState(p){return {a:p.a,t:p.t.slice(),baseMesh:p.baseMesh,rot:p.rot.slice(),rotPivot:p.rotPivot.slice()}}
+function finishEdit(p,before){
+  if(p.a!==before.a && p.a.length===before.a.length && p.a.every((v,i)=>v===before.a[i])){
+    p.a=before.a;
+    if(p.baseMesh===before.baseMesh){p.rot=before.rot.slice();p.rotPivot=before.rotPivot.slice()}
+  }
+  if(p.a===before.a && p.baseMesh===before.baseMesh && p.rot.every((v,i)=>v===before.rot[i]) && p.t.every((v,i)=>v===before.t[i]))return;
+  p.history.push(before);if(p.history.length>50)p.history.shift();p.redo.length=0;
+}
+function stepPart(from,to){
+  if(!target[from].length||gesture||axisDrag||solidBusy)return;
+  target[to].push(partState(target));
+  const snap=target[from].pop();
+  target.a=snap.a;target.t=snap.t.slice();target.baseMesh=snap.baseMesh;target.rot=snap.rot.slice();target.rotPivot=snap.rotPivot.slice();
+  editPanel();draw();
+}
+$('solidToggle').onclick=()=>{
+  if(solidBusy||gesture||drag||axisDrag||!model.length)return;
+  if(!review){
+    ++epoch;review={model,target,boxes,notes,measures,arrows,selectedArrow,first,origin,yaw,pitch,zoom};
+    model=model.map(p=>{const d=Math.max(...p.hi.map((v,i)=>v-p.lo[i]))*.15||1,pivot=meshCenter(p.a,p.lo,p.hi);
+      return {...p,original:p,visible:true,t:p.t.slice(),baseMesh:p.a,rot:IDENT_ROT.slice(),rotPivot:pivot,history:[],redo:[],center:pivot.slice(),size:[d,d,d]}});
+    target=model[review.model.indexOf(review.target)];boxes=[];notes=[];measures=[];arrows=[];selectedArrow=0;arrowPickTarget=false;first=null;
+    $('solidTarget').replaceChildren(...model.map((p,i)=>new Option(p.name,i)));buildVisibilityList();editPanel();
+    say('Editing independent copies. Pick a surface or enter tool coordinates.');
+  }else{
+    if(model.some(modified)&&!confirm(tr('Leave and discard all working copies? Export each edited part as STL first. The original review will remain unchanged.')))return;
+    ({model,target,boxes,notes,measures,arrows,selectedArrow,first,origin,yaw,pitch,zoom}=review);review=null;arrowPickTarget=false;$('solidParts').replaceChildren();
+    panels();say('Original review restored.');
+  }
+  document.body.classList.toggle('editing',!!review);$('solidUI').hidden=!review;
+  $('solidToggle').textContent=tr(review?'返回审阅':'进入编辑工作台');if(compact.matches)drawer(!!review,{focusPanel:!!review,restoreFocus:!review});draw();
+};
+window.addEventListener('beforeunload',e=>{if(review&&(solidBusy||model.some(modified))){e.preventDefault();e.returnValue=''}});
+$('solidTarget').onchange=e=>{target=model[+e.target.value];editPanel();draw()};
+for(const [group,field] of [['solidCenter','center'],['solidSize','size']])$(group).oninput=()=>{target[field]=readVec(group);draw()};
+$('solidOp').onchange=$('solidShape').onchange=$('solidPreview').onchange=draw;
+$('solidMove').onclick=()=>{const t=readVec('solidOffset');if(!vec(t))return say('Enter three finite offsets.');const before=partState(target);target.t=t;finishEdit(target,before);editPanel();draw()};
+$('solidUndo').onclick=()=>stepPart('history','redo');
+$('solidRedo').onclick=()=>stepPart('redo','history');
+$('solidReset').onclick=()=>{const before=partState(target);resetRotationBase(target,target.original.a,target.original.lo,target.original.hi);target.t=target.original.t.slice();finishEdit(target,before);editPanel();draw()};
+function writeBinaryStl(positions){
+  const triCount=positions.length/9;
+  if(!triCount||positions.length%9)throw Error('No valid triangles returned');
+  const buffer=new ArrayBuffer(84+triCount*50),dv=new DataView(buffer);
+  dv.setUint32(80,triCount,true);
+  let offset=84;
+  for(let i=0;i<positions.length;i+=9){
+    const ax=positions[i],ay=positions[i+1],az=positions[i+2];
+    const bx=positions[i+3]-ax,by=positions[i+4]-ay,bz=positions[i+5]-az;
+    const cx=positions[i+6]-ax,cy=positions[i+7]-ay,cz=positions[i+8]-az;
+    let nx=by*cz-bz*cy,ny=bz*cx-bx*cz,nz=bx*cy-by*cx;
+    const l=Math.hypot(nx,ny,nz);
+    if(l>0){nx/=l;ny/=l;nz/=l}else{nx=0;ny=0;nz=0}
+    dv.setFloat32(offset,nx,true);dv.setFloat32(offset+4,ny,true);dv.setFloat32(offset+8,nz,true);
+    for(let k=0;k<9;k++)dv.setFloat32(offset+12+k*4,positions[i+k],true);
+    offset+=50;
+  }
+  return new Blob([buffer],{type:'model/stl'});
+}
+$('solidApply').onclick=async()=>{
+  const p=target,center=readVec('solidCenter'),size=readVec('solidSize');
+  if(!vec(center)||!vec(size)||size.some(v=>v<=0))return say('Enter finite coordinates and positive sizes.');
+  if(p.a.length/9>32000)return say('Operation not applied: {0}',()=>tr('布尔运算仅支持不超过 32,000 个三角面的零件。'));
+  if(!window.FormNoteSolid?.apply)return say('Geometry engine unavailable: check vendor/solid-tools.js and its dependencies.');
+  solidBusy=$('solidFields').disabled=$('solidToggle').disabled=true;say('Applying solid operation…');
+  try{const result=await window.FormNoteSolid.apply(p.a.slice(),{op:$('solidOp').value,shape:$('solidShape').value,center,size});
+    if(!(result instanceof Float32Array)||!result.length||result.length%9||!result.every(Number.isFinite))throw Error('No valid triangles returned');
+    const before=partState(p);resetRotationBase(p,result);finishEdit(p,before);say('Applied to {0} · {1} triangles',p.name,result.length/9);
+  }catch(err){say('Operation not applied: {0}',()=>errorText(err.message))}finally{solidBusy=$('solidFields').disabled=$('solidToggle').disabled=false;editPanel();draw()}
+};
+$('solidSTL').onclick=()=>{try{
+  const src=target.a,[tx,ty,tz]=target.t,data=new Float32Array(src.length);
+  for(let i=0;i<src.length;i+=3){
+    const x=src[i]+tx,y=src[i+1]+ty,z=src[i+2]+tz;
+    if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z))throw Error('Translation exceeds STL coordinate range');
+    data[i]=x;data[i+1]=y;data[i+2]=z;
+  }
+  const triCount=data.length/9;
+  let blob;
+  if(triCount<=32000){
+    if(!window.FormNoteSolid?.stl)throw Error('Geometry engine unavailable');
+    blob=window.FormNoteSolid.stl(data);
+  }else{
+    blob=writeBinaryStl(data);
+  }
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=target.name.replace(/[^\w.-]+/gu,'_')+'.edited.stl';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);say('Exported {0} with its translation baked once.',target.name);
+}catch(err){say('Export failed: {0}',()=>errorText(err.message))}};
+const axes=$('axes'), centers=new WeakMap();
+let axisDrag=null, reviewAxis=-1;
+const axisColors=['#ff6969','#51dc88','#65a8ff'];
+function axisProjection(k,r){
+  const x=cam.R[k]*cam.s*r.width/cam.w,y=-cam.U[k]*cam.s*r.height/cam.h;
+  const length=Math.hypot(x,y),endOn=Math.hypot(cam.R[k],cam.U[k])<.12;
+  return {ux:endOn?0:x/length,uy:endOn?-1:y/length,scale:endOn?cam.s*r.height/cam.h:length,endOn};
+}
+// Cyclic bases give all three circles right-handed world-axis angles.
+function ringBasis(k,r){const i=(k+1)%3,j=(k+2)%3,aspect=(r.height/cam.h)/(r.width/cam.w);
+  return {a:cam.R[i],b:cam.R[j],c:-cam.U[i]*aspect,d:-cam.U[j]*aspect,i,j};}
+function ringAngle(g,e){const x=e.clientX-g.cx,y=e.clientY-g.cy,{a,b,c,d}=g.basis,det=a*d-b*c;
+  if(Math.abs(det)<.07){const u=Math.hypot(a,c)>Math.hypot(b,d)?[a,c]:[b,d];return (x*u[0]+y*u[1])/64;}
+  return Math.atan2((a*y-c*x)/det,(d*x-b*y)/det);}
+function rings(r){const arcs=[];for(let k=0;k<3;k++){
+  const {a,b,c,d,i,j}=ringBasis(k,r),phase=Math.atan2(cam.F[j],cam.F[i])-Math.PI/2;
+  for(let half=0;half<2;half++){let path='';for(let n=0;n<=48;n++){const t=phase+(half+n/48)*Math.PI,u=64*Math.cos(t),v=64*Math.sin(t);
+    path+=(n?'L':'M')+(a*u+b*v).toFixed(2)+' '+(c*u+d*v).toFixed(2);}
+    arcs.push({depth:(half?-1:1)*Math.hypot(cam.F[i],cam.F[j]),html:`<g data-axis="${k}" data-kind="rotate" style="color:${axisColors[k]}"><title>${tr('Rotate')} ${'XYZ'[k]}</title><path d="${path}" fill="none" stroke="#101719" stroke-width="4"/><path class="ink" d="${path}" fill="none" stroke="currentColor" stroke-width="2" opacity="${half?.55:1}"/><path d="${path}" fill="none" stroke="transparent" stroke-width="18" pointer-events="stroke"/></g>`});}}
+  return arcs.sort((a,b)=>a.depth-b.depth).map(q=>q.html).join('');}
+function drawAxes(){
+  if(!target?.visible||(!review&&$('mode').value!=='move')){axes.replaceChildren();return}
+  let center=review?target.rotPivot:centers.get(target.a);
+  if(!center){center=meshCenter(target.a,target.lo,target.hi);centers.set(target.a,center)}
+  const r=cv.getBoundingClientRect(),[x,y]=screen({partId:target.id,xyz:center});
+  const active=axisDrag?.k??(review?'XYZ'.indexOf($('solidAxis').value):reviewAxis);
+  const handles=[0,1,2].map(k=>{
+    const {ux,uy,endOn}=axisProjection(k,r),angle=Math.atan2(uy,ux)*180/Math.PI;
+    const len=(review?100:72)-10*(1-cam.F[k]),label='XYZ'[k],color=axisColors[k],edge=k===active?'white':'#172124';
+    const shape=endOn?`<circle r="7" fill="${color}" stroke="${edge}" stroke-width="3"/><circle r="12" fill="transparent" pointer-events="all"/>`:
+      `<g transform="rotate(${angle})"><path d="M8 0H${len-9}" stroke="${edge}" stroke-width="4.4"/><path class="ink" d="M8 0H${len-9}" stroke="${color}" stroke-width="2"/><path d="M${len} 0l-13 -4.4 2.2 4.4 -2.2 4.4Z" fill="${color}" stroke="${edge}" stroke-width="1.3"/><path d="M13 0H${len}" stroke="transparent" stroke-width="20" stroke-linecap="round" pointer-events="stroke"/></g>`;
+    return {endOn,html:`<g data-axis="${k}" data-kind="move" style="cursor:grab"><title>${tr('Move')} ${label}${endOn?' · '+tr('drag up to increase'):''}</title>${shape}<text x="${endOn?11:ux*(len+10)}" y="${endOn?-10:uy*(len+10)+4}" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" stroke="#172124" stroke-width="3" paint-order="stroke" fill="${color}" pointer-events="all">${label}</text></g>`};
+  });
+  axes.innerHTML=`<g transform="translate(${x*r.width/cam.w} ${y*r.height/cam.h})"><circle r="3" fill="#dce6e6" stroke="#162229"/>${review?rings(r):''}${handles.sort((a,b)=>a.endOn-b.endOn).map(a=>a.html).join('')}</g>`;
+}
+$('solidAxis').onchange=draw;
+axes.onpointerdown=e=>{
+  if(e.button===2||e.shiftKey)return cv.onpointerdown(e);
+  const handle=e.target.closest('[data-axis]');if(!handle||e.button!==0||axisDrag||gesture||drag||solidBusy)return;
+  const k=Number(handle.dataset.axis),rotate=handle.dataset.kind==='rotate';
+  if(!review)reviewAxis=k;else if(!rotate)$('solidAxis').value='XYZ'[k];
+  axisDrag={k,id:e.pointerId,p:target,t:target.t[k],x:e.clientX,y:e.clientY,moved:false,...axisProjection(k,cv.getBoundingClientRect())};
+  if(review)axisDrag.before=partState(target);
+  if(rotate){const r=cv.getBoundingClientRect(),pivot=target.rotPivot,[px,py]=screen({partId:target.id,xyz:pivot});
+    Object.assign(axisDrag,{rotate:true,baseMesh:target.baseMesh,startRot:target.rot.slice(),pivot,cx:r.left+px*r.width/cam.w,cy:r.top+py*r.height/cam.h,basis:ringBasis(k,r),angle:0});
+    axisDrag.last=ringAngle(axisDrag,e);
+  }
+  axes.setPointerCapture(e.pointerId);e.preventDefault();draw();
+};
+axes.onpointermove=e=>{
+  const g=axisDrag;if(!g||g.id!==e.pointerId)return;
+  if(g.rotate){const angle=ringAngle(g,e),delta=angle-g.last;g.angle+=Math.atan2(Math.sin(delta),Math.cos(delta));g.last=angle;
+    if(!g.moved){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<2||Math.abs(g.angle)<.002)return;g.moved=true}
+    const rot=composeRotation(g.k,g.angle,g.startRot);
+    g.p.rot=rot;g.p.a=applyRotation(g.baseMesh,rot,g.pivot);
+    say('{0} {1} · {2}°',()=>tr('Rotate'),'XYZ'[g.k],(g.angle*180/Math.PI).toFixed(1));draw();return;
+  }
+  const pixels=(e.clientX-g.x)*g.ux+(e.clientY-g.y)*g.uy;
+  if(!g.moved){if(Math.abs(pixels)<=2)return;if(!review)checkpoint();g.moved=true}
+  g.p.t[g.k]=g.t+pixels/g.scale;if(review)setVec('solidOffset',g.p.t);else dims();draw();
+};
+axes.onpointerup=axes.onpointercancel=axes.onlostpointercapture=e=>{
+  if(axisDrag?.id!==e.pointerId)return;if(e.type==='pointerup')axes.onpointermove(e);
+  if(review&&axisDrag.moved)finishEdit(axisDrag.p,axisDrag.before);
+  axisDrag=null;if(axes.hasPointerCapture(e.pointerId))axes.releasePointerCapture(e.pointerId);
+  if(review)editPanel();else panels();draw();
+};
+const reviewDown=cv.onpointerdown,reviewMove=cv.onpointermove,reviewUp=cv.onpointerup,reviewCancel=cv.onpointercancel;
+cv.onpointerdown=e=>{
+  if(axisDrag)return;if(!review)return reviewDown(e);if(solidBusy||gesture||![0,2].includes(e.button))return;
+  const pan=e.shiftKey||e.button===2,hit=!pan&&pick(e);if(hit){target=part(hit.partId);editPanel()}
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,p:target,t:target.t.slice(),axis:'XYZ'.indexOf($('solidAxis').value),hit,pan,yaw,pitch,origin:origin.slice(),moved:false};cv.setPointerCapture(e.pointerId);
+};
+cv.onpointermove=e=>{
+  if(!review)return reviewMove(e);const g=gesture;if(!g||g.id!==e.pointerId)return;
+  const x=e.clientX-g.x,y=e.clientY-g.y;if(!g.moved&&Math.hypot(x,y)<=4)return;
+  if(!g.moved&&g.hit)g.before=partState(g.p);g.moved=true;
+  const r=cv.getBoundingClientRect(),delta=g.t.map((_,i)=>(cam.R[i]*x*cam.w/r.width-cam.U[i]*y*cam.h/r.height)/cam.s);
+  if(g.pan)origin=g.origin.map((v,i)=>v-delta[i]);else if(!g.hit){yaw=g.yaw-x*.009;pitch=clamp(g.pitch+y*.009,-1.56,1.56)}else{
+    const k=g.axis;if(k>=0){const f=cam.R[k]**2+cam.U[k]**2;delta[k]=f>.01?delta[k]/f:-y*cam.h/r.height/cam.s}
+    g.p.t=g.t.map((v,i)=>v+(k<0||k===i?delta[i]:0));setVec('solidOffset',g.p.t);
+  }draw();
+};
+cv.onpointerup=e=>{if(!review)return reviewUp(e);if(gesture?.id!==e.pointerId)return;const g=gesture;gesture=null;if(g.before)finishEdit(g.p,g.before);
+  if(!g.moved&&g.hit){g.p.center=g.hit.xyz;say('Tool centered on {0} surface (part coordinates).',g.p.name)}editPanel();draw()};
+cv.onpointercancel=cv.onlostpointercapture=e=>{if(!review)return reviewCancel(e);if(gesture?.id===e.pointerId){if(gesture.before)finishEdit(gesture.p,gesture.before);gesture=null;editPanel();draw()}};
+function reviewLabels(){
+ if(review)return;
+ dims();for(const [i,row] of Array.from($('parts').children).entries()){const [vis,solo]=row.querySelectorAll('button'),p=model[i];vis.textContent=tr(p.visible?'隐藏':'显示');vis.setAttribute('aria-label',`${vis.textContent} · ${p.name}`);vis.title=vis.getAttribute('aria-label');solo.textContent=tr('独显');solo.setAttribute('aria-label',`${solo.textContent} · ${p.name}`);solo.title=solo.getAttribute('aria-label')}
+ for(const opt of $('boxList').options)opt.textContent='#'+(+opt.value+1)+' · '+tr(boxes[opt.value].kind==='cut'?'切除':'加料');
+ arrowForm();measureLabels();if(!notes.length)$('notes').textContent=tr('尚无批注，点击模型表面开始。');else notes.forEach((n,i)=>$('notes').children[i].textContent='#'+n.id+' · '+(n.note.slice(0,42)||tr('未填写')))
+}
+languageUI();new ResizeObserver(draw).observe(cv);home();try{setup(DEFAULT,'FormNote Demo')}catch(err){say('内置模型未载入：{0}；可打开本地模型',()=>errorText(err.message))}
+})();</script></html>
