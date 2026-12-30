@@ -41,7 +41,7 @@ dialog::backdrop{background:rgba(16,23,25,.68);overflow:hidden;overscroll-behavi
 .arrow-field{margin:6px 0}
 .arrow-field label{display:block;font-size:12px;color:#a5b6ba;margin-bottom:3px}
 .arrow-field input{width:100%}
-</style><header><svg id="brandLogo" aria-hidden="true" viewBox="0 0 28 28" width="24" height="24"><g stroke="#101719" stroke-width="0.9" stroke-linejoin="round"><polygon points="14,3 23.5,8.5 18.75,11.25 14,8.5 9.25,11.25 4.5,8.5" fill="#a1ebce"/><polygon points="4.5,8.5 9.25,11.25 9.25,16.75 14,19.5 14,25 4.5,19.5" fill="#5eb897"/><polygon points="23.5,8.5 23.5,19.5 14,25 14,19.5 18.75,16.75 18.75,11.25" fill="#2e6e58"/><polygon points="14,14 9.25,16.75 9.25,11.25 14,8.5" fill="#e07758"/><polygon points="14,14 14,8.5 18.75,11.25 18.75,16.75" fill="#b8563c"/><polygon points="14,14 18.75,16.75 14,19.5 9.25,16.75" fill="#ff9a79"/></g></svg><b>装配审阅台 Plus</b><span id="appVersion" title="当前系统版本">v1.3.0</span><button id="language" aria-label="Switch to English">English</button><span class="tag">FormNote · 离线</span><div role="group" aria-label="Renderer"><button id="canvasMode" aria-pressed="true">Canvas</button> <button id="threeMode" aria-pressed="false">Three.js</button></div><span id="effects" hidden><label><input id="wire" type="checkbox">Wireframe</label> <label><span>Light</span> <input id="light" type="range" min="0" max="4" step="0.1" value="2"></label></span><div class="spacer"></div><button id="undo">撤销</button><button id="redo">重做</button><button id="open">打开模型</button><button class="primary" id="solidToggle">进入编辑工作台</button><button id="load">导入审阅</button><button class="primary" id="save">导出 JSON</button></header><main><section id="stage"><canvas id="gl" hidden aria-hidden="true"></canvas><canvas id="cv" aria-label="装配模型：拖动旋转，点击表面添加批注"></canvas><div id="pins" class="overlay"></div><svg id="axes" class="overlay" width="100%" height="100%" aria-label="World transform handles" style="touch-action:none"></svg><div class="hud" id="hud"></div><div class="tools row"><button id="fit">全景复位</button><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button></div><div id="stageDropHint" aria-hidden="true">松开以导入 3D 模型或审阅 JSON</div></section><div id="drawerBackdrop" hidden aria-hidden="true"></div><button id="railToggle" aria-expanded="false" aria-controls="toolPanel" aria-label="打开工具面板" title="打开工具面板">工具</button><aside id="toolPanel" aria-label="审阅与编辑面板" tabindex="-1"><section class="section work" id="solidPanel"><h2>独立零件编辑</h2><div id="solidUI" hidden><p class="meta">Edit copies only. Review pins and preview boxes stay in the original review. Export edited parts individually before leaving. A baked STL is a new model fingerprint; the original review JSON will not match.</p><fieldset id="solidFields"><legend>Active part</legend><select id="solidTarget" aria-label="Part to edit"></select><fieldset><legend id="solidPartsLabel">Part visibility</legend><div id="solidParts" role="region" aria-labelledby="solidPartsLabel" tabindex="0"></div><button id="solidSolo">Isolate active part</button> <button id="solidAll">全部显示</button><p class="meta">Hiding a part keeps it selected if active. Visibility does not affect STL export.</p></fieldset><p class="meta">Arrows move the selected copy; rings rotate it about its center. At a crossing the arrow is on top. Hover to see which handle will drag.</p><label id="moveConstraint">Drag constraint<select id="solidAxis"><option value="free">Free · view plane</option><option>X</option><option>Y</option><option>Z</option></select></label><p class="meta">Drag a colored X, Y or Z arrow to move only that world axis. For an end-on axis (dot), drag up to increase. Drag the part for the chosen constraint, or empty space to orbit. Click a surface to set the tool center.</p><label>Absolute translation (mm)</label><div class="vec" id="solidOffset"></div><button id="solidMove">Set translation</button><h2>Solid operation</h2><select id="solidOp" aria-label="Operation"><option value="cut">Cut</option><option value="add">Add</option></select><select id="solidShape" aria-label="Tool shape"><option value="box">Box</option><option value="cylinder">Cylinder · Z axis</option></select><p><label><input id="solidPreview" type="checkbox" checked>实时线框预览</label></p><p class="meta">切除 #ff9a79 / 加料 #9affca（圆柱为 Z 轴 48 边形）</p><p>Tool center · part coordinates (mm)</p><div class="vec" id="solidCenter"></div><p>Full size XYZ (mm; cylinder: diameters X/Y, height Z)</p><div class="vec" id="solidSize"></div><button id="solidApply">Apply to active part</button><hr><button id="solidUndo">Undo part edit</button> <button id="solidRedo">Redo part edit</button> <button id="solidReset">Reset part</button><p><button id="solidSTL" class="primary">Export active part STL</button></p></fieldset></div></section><section class="work section"><h2>审阅工具</h2><select id="mode" aria-label="交互模式"><option value="pin">批注 · 点击放置，拖动旋转</option><option value="orbit">选择 · 点击选件，拖动旋转</option><option value="pan">平移视图 · 拖动</option><option value="move">移动零件 · 拖动 XYZ 箭头锁轴，端视圆点上拖为正</option><option value="cut">切除预览 · 点击目标表面</option><option value="add">加料预览 · 点击目标表面</option><option value="measure">两点测距 · 依次点击表面</option><option value="arrow">方向箭头 · 点击起点并设定方向</option></select><label>目标零件<select id="target"></select></label><p id="dims" class="meta"></p><p>精确增量 / mm</p><div class="vec" id="delta"></div><button id="applyMove">应用位移</button><details id="geom"><summary>盒体预览参数</summary><small>仅供沟通：切除只隐藏目标盒内表面，不封口；加料盒不与网格合并，不可打印。</small><select id="boxList" aria-label="选择预览盒"></select><div id="boxEdit"><p>中心 / mm（未移动装配坐标）</p><div class="vec" id="center"></div><p>尺寸 / mm</p><div class="vec" id="size"></div><button id="applyBox">更新预览</button> <button id="removeBox">删除盒体</button></div></details><details id="arrowPanel"><summary>方向箭头</summary><p class="meta" id="arrowEmpty">尚无方向箭头，切换至“方向箭头”模式点击模型表面创建。</p><select id="arrowList" aria-label="选择方向箭头" hidden></select><div id="arrowEdit" hidden><p class="meta" id="arrowMeta"></p><div class="dir-grid" id="arrowDirs"><button type="button" data-dir="1,0,0" data-axis-color="x">+X</button><button type="button" data-dir="-1,0,0" data-axis-color="x">-X</button><button type="button" data-dir="0,1,0" data-axis-color="y">+Y</button><button type="button" data-dir="0,-1,0" data-axis-color="y">-Y</button><button type="button" data-dir="0,0,1" data-axis-color="z">+Z</button><button type="button" data-dir="0,0,-1" data-axis-color="z">-Z</button><button type="button" data-dir="+N" data-axis-color="n" title="表面法向 +N">+N</button><button type="button" data-dir="-N" data-axis-color="n" title="表面反法向 -N">-N</button></div><button type="button" id="arrowAim" aria-pressed="false">拾取第二点指向</button><div class="arrow-field"><label for="arrowDist">移动距离（mm）</label><input id="arrowDist" type="number" step="any" min="0.001" value="5"></div><div class="arrow-field"><label for="arrowNote">箭头备注</label><textarea id="arrowNote" placeholder="描述该方向的移动意图…"></textarea></div><button type="button" id="removeArrow">删除箭头</button></div></details><div class="meta" id="measureList"></div></section><section class="section"><div class="row"><h2>装配零件</h2><div class="spacer"></div><button id="all">全部显示</button></div><div id="parts"></div></section><section><div class="row"><h2>审阅批注</h2><div class="spacer"></div><button id="prev" aria-label="上一条批注">‹</button><button id="next" aria-label="下一条批注">›</button></div><div id="notes"></div><div id="editor" hidden><p class="meta" id="coords"></p><textarea id="text" aria-label="批注内容" placeholder="在此描述问题或修改建议…"></textarea><button id="del">删除此条</button></div></section></aside><dialog id="fileModal" aria-labelledby="fileModalTitle"><div class="file-head"><h1 id="fileModalTitle">打开模型 / 导入审阅</h1><div class="spacer"></div><form method="dialog"><button type="submit" value="cancel" id="fileModalClose" aria-label="关闭导入面板" title="关闭导入面板">×</button></form></div><p class="meta" id="fileModalDesc">支持本地 STL、OBJ、3MF 模型或 FormNote 审阅 JSON，也可直接拖拽文件到下方区域或 3D 视口。</p><div class="file-actions"><label for="mf" id="pickModelLabel" class="file-btn primary">选择 3D 模型（STL / OBJ / 3MF）<input id="mf" class="file-input" type="file" accept=".stl,.obj,.3mf" aria-label="选择 3D 模型（STL / OBJ / 3MF）"></label><label for="jf" id="pickReviewLabel" class="file-btn">选择审阅 JSON<input id="jf" class="file-input" type="file" accept=".json" aria-label="选择审阅 JSON"></label></div><p id="fileModalMsg" role="status" aria-live="polite" hidden></p><div id="fileDrop">将 STL / OBJ / 3MF 或审阅 JSON 文件拖放到此处</div><div class="file-foot"><button type="button" id="restoreDemo">恢复示例模型</button><div class="spacer"></div><form method="dialog"><button type="submit" value="cancel" id="fileModalCancel">关闭</button></form></div></dialog></main><footer><span role="status" id="status">就绪</span><small>右键或 Shift 拖动平移 · 滚轮缩放 ｜ 装配坐标 / mm</small></footer><script src="vendor/three.min.js"></script><script src="vendor/solid-tools.js"></script><script>
+</style><header><svg id="brandLogo" aria-hidden="true" viewBox="0 0 28 28" width="24" height="24"><g stroke="#101719" stroke-width="0.9" stroke-linejoin="round"><polygon points="14,3 23.5,8.5 18.75,11.25 14,8.5 9.25,11.25 4.5,8.5" fill="#a1ebce"/><polygon points="4.5,8.5 9.25,11.25 9.25,16.75 14,19.5 14,25 4.5,19.5" fill="#5eb897"/><polygon points="23.5,8.5 23.5,19.5 14,25 14,19.5 18.75,16.75 18.75,11.25" fill="#2e6e58"/><polygon points="14,14 9.25,16.75 9.25,11.25 14,8.5" fill="#e07758"/><polygon points="14,14 14,8.5 18.75,11.25 18.75,16.75" fill="#b8563c"/><polygon points="14,14 18.75,16.75 14,19.5 9.25,16.75" fill="#ff9a79"/></g></svg><b>装配审阅台 Plus</b><span id="appVersion" title="当前系统版本">v1.3.1</span><button id="language" aria-label="Switch to English">English</button><span class="tag">FormNote · 离线</span><div role="group" aria-label="Renderer"><button id="canvasMode" aria-pressed="true">Canvas</button> <button id="threeMode" aria-pressed="false">Three.js</button></div><span id="effects" hidden><label><input id="wire" type="checkbox">Wireframe</label> <label><span>Light</span> <input id="light" type="range" min="0" max="4" step="0.1" value="2"></label></span><div class="spacer"></div><button id="undo">撤销</button><button id="redo">重做</button><button id="open">打开模型</button><button class="primary" id="solidToggle">进入编辑工作台</button><button id="load">导入审阅</button><button class="primary" id="save">导出 JSON</button></header><main><section id="stage"><canvas id="gl" hidden aria-hidden="true"></canvas><canvas id="cv" aria-label="装配模型：拖动旋转，点击表面添加批注"></canvas><div id="pins" class="overlay"></div><svg id="axes" class="overlay" width="100%" height="100%" aria-label="World transform handles" style="touch-action:none"></svg><div class="hud" id="hud"></div><div class="tools row"><button id="fit">全景复位</button><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button></div><div id="stageDropHint" aria-hidden="true">松开以导入 3D 模型或审阅 JSON</div></section><div id="drawerBackdrop" hidden aria-hidden="true"></div><button id="railToggle" aria-expanded="false" aria-controls="toolPanel" aria-label="打开工具面板" title="打开工具面板">工具</button><aside id="toolPanel" aria-label="审阅与编辑面板" tabindex="-1"><section class="section work" id="solidPanel"><h2>独立零件编辑</h2><div id="solidUI" hidden><p class="meta">Edit copies only. Review pins and preview boxes stay in the original review. Export edited parts individually before leaving. A baked STL is a new model fingerprint; the original review JSON will not match.</p><fieldset id="solidFields"><legend>Active part</legend><select id="solidTarget" aria-label="Part to edit"></select><fieldset><legend id="solidPartsLabel">Part visibility</legend><div id="solidParts" role="region" aria-labelledby="solidPartsLabel" tabindex="0"></div><button id="solidSolo">Isolate active part</button> <button id="solidAll">全部显示</button><p class="meta">Hiding a part keeps it selected if active. Visibility does not affect STL export.</p></fieldset><p class="meta">Arrows move the selected copy; rings rotate it about its center. At a crossing the arrow is on top. Hover to see which handle will drag.</p><label id="moveConstraint">Drag constraint<select id="solidAxis"><option value="free">Free · view plane</option><option>X</option><option>Y</option><option>Z</option></select></label><p class="meta">Drag a colored X, Y or Z arrow to move only that world axis. For an end-on axis (dot), drag up to increase. Drag the part for the chosen constraint, or empty space to orbit. Click a surface to set the tool center.</p><label>Absolute translation (mm)</label><div class="vec" id="solidOffset"></div><button id="solidMove">Set translation</button><h2>Solid operation</h2><select id="solidOp" aria-label="Operation"><option value="cut">Cut</option><option value="add">Add</option></select><select id="solidShape" aria-label="Tool shape"><option value="box">Box</option><option value="cylinder">Cylinder · Z axis</option></select><p><label><input id="solidPreview" type="checkbox" checked>实时线框预览</label></p><p class="meta">切除 #ff9a79 / 加料 #9affca（圆柱为 Z 轴 48 边形）</p><p>Tool center · part coordinates (mm)</p><div class="vec" id="solidCenter"></div><p>Full size XYZ (mm; cylinder: diameters X/Y, height Z)</p><div class="vec" id="solidSize"></div><button id="solidApply">Apply to active part</button><hr><button id="solidUndo">Undo part edit</button> <button id="solidRedo">Redo part edit</button> <button id="solidReset">Reset part</button><p><button id="solidSTL" class="primary">Export active part STL</button></p></fieldset></div></section><section class="work section"><h2>审阅工具</h2><select id="mode" aria-label="交互模式"><option value="pin">批注 · 点击放置，拖动旋转</option><option value="orbit">选择 · 点击选件，拖动旋转</option><option value="pan">平移视图 · 拖动</option><option value="move">移动零件 · 拖动 XYZ 箭头锁轴，端视圆点上拖为正</option><option value="cut">切除预览 · 点击目标表面</option><option value="add">加料预览 · 点击目标表面</option><option value="measure">两点测距 · 依次点击表面</option><option value="arrow">方向箭头 · 点击起点并设定方向</option></select><label>目标零件<select id="target"></select></label><p id="dims" class="meta"></p><p>精确增量 / mm</p><div class="vec" id="delta"></div><button id="applyMove">应用位移</button><details id="geom"><summary>盒体预览参数</summary><small>仅供沟通：切除只隐藏目标盒内表面，不封口；加料盒不与网格合并，不可打印。</small><select id="boxList" aria-label="选择预览盒"></select><div id="boxEdit"><p>中心 / mm（未移动装配坐标）</p><div class="vec" id="center"></div><p>尺寸 / mm</p><div class="vec" id="size"></div><button id="applyBox">更新预览</button> <button id="removeBox">删除盒体</button></div></details><details id="arrowPanel"><summary>方向箭头</summary><p class="meta" id="arrowEmpty">尚无方向箭头，切换至“方向箭头”模式点击模型表面创建。</p><select id="arrowList" aria-label="选择方向箭头" hidden></select><div id="arrowEdit" hidden><p class="meta" id="arrowMeta"></p><div class="dir-grid" id="arrowDirs"><button type="button" data-dir="1,0,0" data-axis-color="x">+X</button><button type="button" data-dir="-1,0,0" data-axis-color="x">-X</button><button type="button" data-dir="0,1,0" data-axis-color="y">+Y</button><button type="button" data-dir="0,-1,0" data-axis-color="y">-Y</button><button type="button" data-dir="0,0,1" data-axis-color="z">+Z</button><button type="button" data-dir="0,0,-1" data-axis-color="z">-Z</button><button type="button" data-dir="+N" data-axis-color="n" title="表面法向 +N">+N</button><button type="button" data-dir="-N" data-axis-color="n" title="表面反法向 -N">-N</button></div><button type="button" id="arrowAim" aria-pressed="false">拾取第二点指向</button><div class="arrow-field"><label for="arrowDist">移动距离（mm）</label><input id="arrowDist" type="number" step="any" min="0.001" value="5"></div><div class="arrow-field"><label for="arrowNote">箭头备注</label><textarea id="arrowNote" placeholder="描述该方向的移动意图…"></textarea></div><button type="button" id="removeArrow">删除箭头</button></div></details><div class="meta" id="measureList"></div></section><section class="section"><div class="row"><h2>装配零件</h2><div class="spacer"></div><button id="all">全部显示</button></div><div id="parts"></div></section><section><div class="row"><h2>审阅批注</h2><div class="spacer"></div><button id="prev" aria-label="上一条批注">‹</button><button id="next" aria-label="下一条批注">›</button></div><div id="notes"></div><div id="editor" hidden><p class="meta" id="coords"></p><textarea id="text" aria-label="批注内容" placeholder="在此描述问题或修改建议…"></textarea><button id="del">删除此条</button></div></section></aside><dialog id="fileModal" aria-labelledby="fileModalTitle"><div class="file-head"><h1 id="fileModalTitle">打开模型 / 导入审阅</h1><div class="spacer"></div><form method="dialog"><button type="submit" value="cancel" id="fileModalClose" aria-label="关闭导入面板" title="关闭导入面板">×</button></form></div><p class="meta" id="fileModalDesc">支持本地 STL、OBJ、3MF 模型或 FormNote 审阅 JSON，也可直接拖拽文件到下方区域或 3D 视口。</p><div class="file-actions"><label for="mf" id="pickModelLabel" class="file-btn primary">选择 3D 模型（STL / OBJ / 3MF）<input id="mf" class="file-input" type="file" accept=".stl,.obj,.3mf" aria-label="选择 3D 模型（STL / OBJ / 3MF）"></label><label for="jf" id="pickReviewLabel" class="file-btn">选择审阅 JSON<input id="jf" class="file-input" type="file" accept=".json" aria-label="选择审阅 JSON"></label></div><p id="fileModalMsg" role="status" aria-live="polite" hidden></p><div id="fileDrop">将 STL / OBJ / 3MF 或审阅 JSON 文件拖放到此处</div><div class="file-foot"><button type="button" id="restoreDemo">恢复示例模型</button><div class="spacer"></div><form method="dialog"><button type="submit" value="cancel" id="fileModalCancel">关闭</button></form></div></dialog></main><footer><span role="status" id="status">就绪</span><small>右键或 Shift 拖动平移 · 滚轮缩放 ｜ 装配坐标 / mm</small></footer><script src="vendor/three.min.js"></script><script src="vendor/solid-tools.js"></script><script>
 const DEFAULT=[{"id":"Jade","name":"Jade","color":[0.3,0.8,0.65],"positions":"AABAwQAAAAAAAEBBAAAAAAAAAAAAAAAAAABAwQAAQEEAAAAAAABAwQAAAAAAAEDBAABAwQAAQEEAAAAAAAAAAAAAAAAAAAAAAABAwQAAAAAAAEBBAABAwQAAQEEAAAAAAADAwQAAAAAAAAAAAABAwQAAAAAAAEDBAADAwQAAAAAAAAAAAABAwQAAQEEAAAAAAABAwQAAAAAAAEBBAADAwQAAAAAAAAAAAABAwQAAQMEAAAAAAABAwQAAAAAAAEDBAABAwQAAQMEAAAAAAADAwQAAAAAAAAAAAABAwQAAAAAAAEBBAABAwQAAQMEAAAAAAAAAAAAAAAAAAAAAAABAwQAAAAAAAEDBAAAAAAAAAAAAAAAAAABAwQAAQMEAAAAA"},{"id":"Amber","name":"Amber","color":[0.95,0.65,0.25],"positions":"AAAwQQAAAAAAAABBAACYQQAAAAAAAAAAAAAwQQAAAEEAAAAAAAAwQQAAAAAAAADBAAAwQQAAAEEAAAAAAACYQQAAAAAAAAAAAAAwQQAAAAAAAABBAAAwQQAAAEEAAAAAAABAQAAAAAAAAAAAAAAwQQAAAAAAAADBAABAQAAAAAAAAAAAAAAwQQAAAEEAAAAAAAAwQQAAAAAAAABBAABAQAAAAAAAAAAAAAAwQQAAAMEAAAAAAAAwQQAAAAAAAADBAAAwQQAAAMEAAAAAAABAQAAAAAAAAAAAAAAwQQAAAAAAAABBAAAwQQAAAMEAAAAAAACYQQAAAAAAAAAAAAAwQQAAAAAAAADBAACYQQAAAAAAAAAAAAAwQQAAAMEAAAAA"}];
 // Offline, geometry-only importer. STL/OBJ coordinates are interpreted as millimeters.
 async function readModel(file) {
@@ -471,6 +471,20 @@ Three.js · WebGL|Three.js · WebGL
 请先返回审阅再导入文件|Return to review before importing a file
 模型超过 32,000 个三角面，已自动切换至 Three.js · WebGL|Model exceeds 32,000 triangles — switched to Three.js · WebGL
 布尔运算仅支持不超过 32,000 个三角面的零件。|Boolean operations are limited to parts with at most 32,000 triangles.
+正在加载会话 {0}…|Loading session {0}…
+正在拉取会话文件 {0}…|Fetching session file {0}…
+已从会话加载 {0}（{1} 个零件）|Loaded {0} from session ({1} parts)
+已从会话加载 {0} 并恢复审阅|Loaded {0} from session and restored review
+会话标识无效，已回退至示例模型|Invalid session identifier — reverted to demo model
+会话不存在或已过期，已回退至示例模型|Session not found or expired — reverted to demo model
+会话文件列表为空，已回退至示例模型|Session contains no loadable files — reverted to demo model
+会话服务不可达，已回退至示例模型|Session service unreachable — reverted to demo model
+会话加载失败：{0}；已回退至示例模型|Session load failed: {0}; reverted to demo model
+会话文件 {0} 不可用或已删除|Session file {0} is unavailable or deleted
+会话文件超过 8 MiB 上限|Session JSON file exceeds 8 MiB limit
+会话文件超过 128 MiB 上限|Session STL file exceeds 128 MiB limit
+会话清单格式无效|Invalid session manifest format
+不支持的会话文件类型：{0}|Unsupported session file type: {0}
 方向箭头 · 点击起点并设定方向|Direction arrow · click anchor and set direction
 方向箭头|Direction arrows
 选择方向箭头|Select direction arrow
@@ -507,8 +521,8 @@ for(const el of document.querySelectorAll('header *,main *,footer *')){
  for(const attr of ['aria-label','placeholder','title']){const key=el.getAttribute(attr);if(catalog.has(key))bindings.push(()=>el.setAttribute(attr,tr(key)))}
 }
 let statusKey='就绪',statusArgs=[],modalMsgKey='',modalMsgArgs=[];
-const errorStatusKeys=new Set(['读取失败：{0}','运算未应用：{0}','Operation not applied: {0}','导出失败：{0}','Export failed: {0}','内置模型未载入：{0}；可打开本地模型','Three.js 不可用，已切换至 Canvas：{0}','Three.js unavailable — Canvas: {0}','WebGL 上下文丢失，已切换至 Canvas','WebGL context lost — Canvas','请输入有效的三轴位移','中心须为有限数，尺寸必须大于零','请输入三个有限位移值。','Enter three finite offsets.','请输入有限坐标和正尺寸。','Enter finite coordinates and positive sizes.','几何引擎不可用，请检查 vendor/solid-tools.js 及其依赖。','Geometry engine unavailable: check vendor/solid-tools.js and its dependencies.','请先返回审阅再导入文件','第二点不能与起点重合','方向箭头距离必须大于零','目标距离须为非负有限数']);
-function errorText(message){const key=String(message||'').replace(/^FormNote: /,'');return key.startsWith('Missing 3MF part: ')?tr('Missing 3MF part: {0}',key.slice(18)):tr(key)}
+const errorStatusKeys=new Set(['读取失败：{0}','运算未应用：{0}','Operation not applied: {0}','导出失败：{0}','Export failed: {0}','内置模型未载入：{0}；可打开本地模型','Three.js 不可用，已切换至 Canvas：{0}','Three.js unavailable — Canvas: {0}','WebGL 上下文丢失，已切换至 Canvas','WebGL context lost — Canvas','请输入有效的三轴位移','中心须为有限数，尺寸必须大于零','请输入三个有限位移值。','Enter three finite offsets.','请输入有限坐标和正尺寸。','Enter finite coordinates and positive sizes.','几何引擎不可用，请检查 vendor/solid-tools.js 及其依赖。','Geometry engine unavailable: check vendor/solid-tools.js and its dependencies.','请先返回审阅再导入文件','第二点不能与起点重合','方向箭头距离必须大于零','目标距离须为非负有限数','会话标识无效，已回退至示例模型','会话不存在或已过期，已回退至示例模型','会话文件列表为空，已回退至示例模型','会话服务不可达，已回退至示例模型','会话加载失败：{0}；已回退至示例模型']);
+function errorText(message){const key=String(message||'').replace(/^FormNote: /,'');if(key.startsWith('Missing 3MF part: '))return tr('Missing 3MF part: {0}',key.slice(18));if(key.startsWith('SESSION_FILE_GONE:'))return tr('会话文件 {0} 不可用或已删除',key.slice(18));if(key.startsWith('UNSUPPORTED_SESSION_KIND:'))return tr('不支持的会话文件类型：{0}',key.slice(25));return tr(key)}
 function statusText(){const el=$('status'),isErr=errorStatusKeys.has(statusKey);el.classList.toggle('error',isErr);el.setAttribute('role',isErr?'alert':'status');el.textContent=tr(statusKey,...statusArgs.map(v=>typeof v==='function'?v():v))}
 function say(key,...args){statusKey=key;statusArgs=args;statusText()}
 function renderModalMsg(){const el=$('fileModalMsg');if(!el)return;if(!modalMsgKey){el.hidden=true;el.textContent='';el.classList.remove('error');el.setAttribute('role','status');return}const isErr=errorStatusKeys.has(modalMsgKey);el.hidden=false;el.classList.toggle('error',isErr);el.setAttribute('role',isErr?'alert':'status');el.textContent=tr(modalMsgKey,...modalMsgArgs.map(v=>typeof v==='function'?v():v))}
@@ -1143,5 +1157,106 @@ function reviewLabels(){
  for(const opt of $('boxList').options)opt.textContent='#'+(+opt.value+1)+' · '+tr(boxes[opt.value].kind==='cut'?'切除':'加料');
  arrowForm();measureLabels();if(!notes.length)$('notes').textContent=tr('尚无批注，点击模型表面开始。');else notes.forEach((n,i)=>$('notes').children[i].textContent='#'+n.id+' · '+(n.note.slice(0,42)||tr('未填写')))
 }
-languageUI();new ResizeObserver(draw).observe(cv);home();try{setup(DEFAULT,'FormNote Demo')}catch(err){say('内置模型未载入：{0}；可打开本地模型',()=>errorText(err.message))}
+const SESSION_ID_RE=/^[A-Za-z0-9_-]{1,64}$/,SESSION_MAX_JSON=8*1048576,SESSION_MAX_STL=128*1048576;
+const SESSION_PALETTE=[[0.30,0.80,0.65],[0.95,0.65,0.25],[0.40,0.68,0.95],[0.96,0.52,0.45],[0.64,0.88,0.52],[0.78,0.58,0.92]];
+function loadDefaultDemo(){try{setup(DEFAULT,'FormNote Demo')}catch(err){say('内置模型未载入：{0}；可打开本地模型',()=>errorText(err.message))}}
+async function loadSession(rawSid){
+ const sid=String(rawSid||'');
+ if(!SESSION_ID_RE.test(sid)){loadDefaultDemo();say('会话标识无效，已回退至示例模型');return}
+ const token=++epoch;
+ say('正在加载会话 {0}…',sid);
+ let manifestResp;
+ try{manifestResp=await fetch(`/api/sessions/${encodeURIComponent(sid)}`,{cache:'no-store',credentials:'same-origin'})}
+ catch{if(epoch!==token)return;loadDefaultDemo();say('会话服务不可达，已回退至示例模型');return}
+ if(epoch!==token)return;
+ if(manifestResp.status===404||manifestResp.status===410){loadDefaultDemo();say('会话不存在或已过期，已回退至示例模型');return}
+ try{
+  if(!manifestResp.ok)throw Error('会话清单格式无效');
+  let manifest;
+  try{manifest=await manifestResp.json()}catch{throw Error('会话清单格式无效')}
+  if(epoch!==token)return;
+  if(!manifest||typeof manifest!=='object'||!Array.isArray(manifest.files))throw Error('会话清单格式无效');
+  if(!manifest.files.length){loadDefaultDemo();say('会话文件列表为空，已回退至示例模型');return}
+  if(manifest.files.length>64)throw Error('会话清单格式无效');
+  const stlEntries=[],jsonEntries=[];
+  for(const entry of manifest.files){
+   if(!entry||typeof entry!=='object'||!Number.isSafeInteger(entry.index)||entry.index<0||typeof entry.name!=='string'||!entry.name.trim())throw Error('会话清单格式无效');
+   if(entry.kind==='stl')stlEntries.push(entry);
+   else if(entry.kind==='json')jsonEntries.push(entry);
+   else throw Error('UNSUPPORTED_SESSION_KIND:'+String(entry.kind||''));
+  }
+  const fetchEntryBuffer=async entry=>{
+   say('正在拉取会话文件 {0}…',entry.name);
+   let resp;
+   try{resp=await fetch(`/api/sessions/${encodeURIComponent(sid)}/files/${entry.index}`,{cache:'no-store',credentials:'same-origin'})}
+   catch{throw Error('SESSION_UNREACHABLE')}
+   if(epoch!==token)return null;
+   if(resp.status===404||resp.status===410)throw Error('SESSION_FILE_GONE:'+entry.name);
+   if(resp.status===413)throw Error(entry.kind==='json'?'会话文件超过 8 MiB 上限':'会话文件超过 128 MiB 上限');
+   if(!resp.ok)throw Error('SESSION_FILE_GONE:'+entry.name);
+   const buf=await resp.arrayBuffer();
+   if(epoch!==token)return null;
+   if(entry.kind==='json'&&buf.byteLength>SESSION_MAX_JSON)throw Error('会话文件超过 8 MiB 上限');
+   if(entry.kind==='stl'&&(!buf.byteLength||buf.byteLength>SESSION_MAX_STL))throw Error('Choose a nonempty model of at most 128 MiB.');
+   return buf;
+  };
+  const stlParts=[];
+  for(let idx=0;idx<stlEntries.length;idx++){
+   const entry=stlEntries[idx],buf=await fetchEntryBuffer(entry);
+   if(epoch!==token||!buf)return;
+   const file=new File([buf],entry.name,{type:'model/stl'});
+   const parsed=await readModel(file);
+   if(epoch!==token)return;
+   if(stlEntries.length===1){
+    for(const p of parsed)stlParts.push(p);
+   }else{
+    const tint=SESSION_PALETTE[idx%SESSION_PALETTE.length];
+    for(const p of parsed)stlParts.push({id:'import-'+(stlParts.length+1),name:p.name||entry.name,color:tint.slice(),positions:p.positions});
+   }
+  }
+  const reviewJsons=[],modelJsons=[],utf8=new TextDecoder('utf-8',{fatal:true});
+  for(const entry of jsonEntries){
+   const buf=await fetchEntryBuffer(entry);
+   if(epoch!==token||!buf)return;
+   let parsed;
+   try{parsed=JSON.parse(utf8.decode(buf))}catch{throw Error('审阅 JSON 格式无效')}
+   if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&(parsed.schema==='cad-review/1'||parsed.schema==='cad-review/2')){
+    reviewJsons.push({name:entry.name,data:parsed});
+   }else if(Array.isArray(parsed)){
+    modelJsons.push({name:entry.name,parts:parsed,filename:entry.name});
+   }else if(parsed&&typeof parsed==='object'&&Array.isArray(parsed.parts)&&parsed.parts.length&&parsed.parts.every(p=>p&&p.positions!=null)){
+    modelJsons.push({name:entry.name,parts:parsed.parts,filename:typeof parsed.filename==='string'&&parsed.filename.trim()?parsed.filename.trim():entry.name});
+   }else{
+    throw Error('审阅 JSON 格式无效');
+   }
+  }
+  if(epoch!==token)return;
+  const cleanTitle=typeof manifest.title==='string'?manifest.title.trim():'';
+  if(stlParts.length){
+   const modelName=cleanTitle||(stlEntries.length===1?stlEntries[0].name:`${stlEntries[0].name} (+${stlEntries.length-1})`);
+   setup(stlParts,modelName);
+   if(reviewJsons.length){restore(reviewJsons[0].data);say('已从会话加载 {0} 并恢复审阅',modelName)}
+   else if(modelTris<=32000)say('已从会话加载 {0}（{1} 个零件）',modelName,model.length);
+  }else if(modelJsons.length){
+   const mj=modelJsons[0],modelName=cleanTitle||mj.filename;
+   setup(mj.parts,modelName);
+   if(reviewJsons.length){restore(reviewJsons[0].data);say('已从会话加载 {0} 并恢复审阅',modelName)}
+   else if(modelTris<=32000)say('已从会话加载 {0}（{1} 个零件）',modelName,model.length);
+  }else if(reviewJsons.length){
+   setup(DEFAULT,'FormNote Demo');
+   restore(reviewJsons[0].data);
+   say('已从会话加载 {0} 并恢复审阅',reviewJsons[0].name);
+  }else{
+   loadDefaultDemo();say('会话文件列表为空，已回退至示例模型');
+  }
+ }catch(err){
+  if(epoch!==token)return;
+  loadDefaultDemo();
+  if(err?.message==='SESSION_UNREACHABLE')say('会话服务不可达，已回退至示例模型');
+  else say('会话加载失败：{0}；已回退至示例模型',()=>errorText(err?.message||''));
+ }
+}
+languageUI();new ResizeObserver(draw).observe(cv);home();
+const initialSession=new URLSearchParams(location.search).get('session');
+if(initialSession)loadSession(initialSession);else loadDefaultDemo();
 })();</script></html>

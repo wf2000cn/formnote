@@ -1,6 +1,47 @@
 # 构语 FormNote — 离线 3D 审阅与轻量化布尔编辑工作台
 
-FormNote 是一套**纯离线、零新增外部依赖**的 3D 模型审阅与轻量化单件布尔编辑工作台，同时配套零第三方依赖的 Python 修订计划 CLI（`plan.py`）与 Agent Skill（`skill/formnote/`）。审阅端保存结构化审阅状态（`cad-review/2`），计划端输出面向 CAD 编辑者的修订方案（`formnote-plan/1`），全链路不修改原始 CAD 源文件。
+**FormNote（构语）**是一套**纯离线、零新增外部依赖**的 3D 模型审阅与轻量化单件布尔编辑工作台，同时配套零第三方依赖的 Python 修订计划 CLI（`plan.py`）、本地单实例会话网关（`formnote view`）与 AI Agent Skill（`skill/formnote/`）。
+
+> **它解决什么问题？**
+> 在机械结构、工业设计与 AI 辅助建模协作中，审阅者往往需要在不安装重型 CAD 软件、不上传敏感模型到云端的前提下，直接查看 STL / OBJ / 3MF 装配体、在 3D 表面精准标注修改意见、指定移动方向与目标尺寸，甚至做轻量布尔打孔/切槽验证；FormNote 将这些批注沉淀为结构化 JSON（`cad-review/2`），再经 `formnote plan` 转化为面向 CAD 工程师或 AI Agent 的可执行修订提案（`formnote-plan/1`），**全链路不修改原始 CAD 源文件**。
+
+### 核心亮点
+
+- **100% 纯离线、零依赖**：直接用浏览器打开即可审阅 3D 模型，无 CDN、无账号、无模型上云；CLI 与本地网关仅依赖 Python 标准库（兼容 `python3 -I` 隔离模式）。
+- **结构化 3D 审阅与批注**：支持 STL / OBJ / 3MF 导入、表面锚点批注、方向矢量移动箭头（`arrows`）、两点测距与目标距离标注（`targetDistance`）、零件显隐隔离与平移预览，导出为 `cad-review/2` JSON。
+- **单件轻量化实体编辑**：内置纯前端闭合流形布尔内核（`vendor/solid-tools.js`），提供 XYZ 平移/旋转组合手柄（无损正交旋转）、长方体/圆柱体布尔切除与加料、双渲染 3D 线框实时预览与单件二进制 STL 导出。
+- **AI Agent 协同闭环**：一条 `formnote view <files...>` 即可由终端或 AI Agent 唤起本地 3D 审阅台自动加载多零件装配与审阅状态；导出批注后由 `formnote plan --baseline ...` 做严格身份核验并生成逐零件修改方案。
+
+```mermaid
+flowchart LR
+  A["本地 3D 模型 (STL / OBJ / 3MF)"] -->|"formnote view"| B["离线 3D 审阅与轻量化编辑工作台"]
+  B -->|"表面批注 / 方向箭头 / 目标测距"| C["cad-review/2 审阅 JSON"]
+  C -->|"formnote plan --baseline"| D["formnote-plan/1 修订提案"]
+  D -->|"人工确认后修改 CAD 副本"| E["更新模型并复核"]
+  B -.->|"单件布尔编辑 (独立副本)"| F["导出编辑后二进制 STL"]
+```
+
+---
+
+## 0. 界面截图与功能演示
+
+### 0.1 装配审阅、表面批注、方向箭头与目标测距
+
+支持同时加载多个零件装配体并自动着色区分，直接在 3D 表面放置编号批注、创建带移动距离与方向（`+X/-X/+Y/-Y/+Z/-Z/±N`）的矢量箭头、测量两点实际距离并设置目标距离（如 `15.00 mm → 2.00 mm`），同时支持盒体切除/加料意图预览。
+
+![装配审阅、表面批注、方向箭头与目标测距](docs/screenshots/01-review-workbench.png)
+
+### 0.2 单件编辑工作台：XYZ 组合手柄与 3D 布尔线框实时预览
+
+点击顶栏「进入编辑工作台」即可对选中零件副本进行独立几何修改：视口中同时呈现红/绿/蓝 XYZ 平移箭头与同色旋转圆环，无需切换工具；配置长方体或圆柱体切除/加料工具时，Canvas 与 Three.js 双渲染模式均实时绘制 3D 工具线框预览。
+
+![单件编辑工作台：XYZ 平移旋转手柄与圆柱布尔切除预览](docs/screenshots/02-boolean-editor-gizmo.png)
+
+### 0.3 实时布尔实体运算结果与中英双语界面
+
+执行布尔运算后直接生成闭合流形网格（底部状态栏实时反馈面数），可一键撤销/重做或导出单件二进制 STL；顶栏支持一键切换中文 / English 界面与 Canvas / Three.js WebGL 双渲染引擎。
+
+![实时布尔切除实体效果与英文界面](docs/screenshots/03-boolean-result-en.png)
 
 ---
 
